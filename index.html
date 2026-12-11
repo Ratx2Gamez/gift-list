@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en" data-dir="a">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RJ's Gift List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE operate: a shopping tool, glanceable, few words (RJ: dark/matte, game-like not tacky)
+   COLOUR matte graphite ground, mint = chosen, gold = my pick, cranberry only for the dates
+   TYPE Sora for titles and prices, Inter for everything else
+   LAYOUTS (html[data-dir]): a = builder (list left, inspect right) · b = one list that opens in place · c = shelf of tabs + shopping list
+   html[data-strip] is set by the script when the gift list is a horizontal strip (c always, a on narrow screens) */
+:root{color-scheme:dark;--bg:#0d100f;--bg2:#121615;--panel:#161b19;--raise:#1c2220;--line:#262e2b;--line2:#323c38;--ink:#edece7;--soft:#d4d6d1;--mute:#9aa49f;--dim:#7c8782;--mint:#5fd4a0;--mintbg:rgba(95,212,160,.11);--gold:#f2c14e;--goldbg:rgba(242,193,78,.12);--berry:#eb6d81;--bad:#ff8a9a;--badbg:rgba(255,138,154,.1);--ease:cubic-bezier(.23,1,.32,1);--pad:max(2.5vw,16px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-bottom:16px}
+html[data-strip]{scroll-padding-top:84px}
+html[data-dir=b]{scroll-padding-top:72px;overflow-anchor:none}
+body{background:var(--bg);color:var(--ink);font:15.5px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;caret-color:var(--mint);font-variant-numeric:tabular-nums;padding-bottom:env(safe-area-inset-bottom)}
+::selection{background:rgba(95,212,160,.35);color:#fff}
+*{scrollbar-color:var(--line2) transparent;scrollbar-width:thin}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:balance}
+a{color:inherit;text-underline-offset:3px}
+button{font:inherit;cursor:pointer;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.shell{max-width:1720px;margin:0 auto;padding:0 max(var(--pad),env(safe-area-inset-right)) 0 max(var(--pad),env(safe-area-inset-left))}
+.press{transition:transform 160ms var(--ease),background-color 160ms ease,border-color 160ms ease,color 160ms ease,opacity 160ms ease}
+.press:active,.seg button:active,.dirs button:active,.buy:active,.olinks a:active{transform:scale(.97)}
+[data-dir=b] .slot.press:active,.rcpt .slot.press:active{transform:scale(.99)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- header + budget ---------- */
+.top{border-bottom:1px solid var(--line);background:var(--bg2)}
+.top .shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,620px);gap:16px 40px;align-items:center;padding-top:20px;padding-bottom:20px}
+.top h1{font-size:clamp(26px,2.4vw,34px)}
+.when{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;min-height:33px}
+.chip{display:inline-flex;align-items:baseline;gap:6px;padding:5px 11px;border-radius:999px;background:var(--raise);border:1px solid var(--line);font-size:13.5px;color:var(--mute);white-space:nowrap}
+.chip b{font:700 15px Sora,sans-serif;color:var(--berry)}
+.load{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.lrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tot{font:800 34px/1 Sora,sans-serif;letter-spacing:-.02em}
+.tot span.of{font:500 14px Inter,sans-serif;color:var(--mute);margin-left:6px;letter-spacing:0}
+.left{font-weight:700;color:var(--mint);white-space:nowrap;transition:color 200ms ease}
+.over .left,.left.over{color:var(--bad)}
+.bar{position:relative;display:flex;height:12px;margin-top:12px;border-radius:6px;background:var(--bg);overflow:hidden}
+.bar i{display:block;height:100%;width:0;box-shadow:inset -3px 0 0 var(--bg);transition:width 240ms var(--ease),filter 160ms ease;cursor:pointer}
+.bar i.cur{filter:brightness(1.18)}
+.bar s{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink);opacity:0;transition:left 240ms var(--ease),opacity 200ms ease}
+.bar s.show{opacity:.9}
+.keys{display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px 14px;margin-top:8px;min-height:24px}
+.keys button{border:0;background:none;padding:2px 0;font-size:13px;color:var(--mute);border-radius:4px}
+.keys button b{color:var(--ink);font-weight:600}
+.keys button.cur{color:var(--ink)}
+.keys button.zero{opacity:.45}
+.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.lacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{min-height:42px;padding:8px 16px;border-radius:10px;border:1px solid var(--line2);background:var(--raise);font-weight:600;font-size:14px;white-space:nowrap}
+.btn.main{background:var(--mint);border-color:var(--mint);color:#06120c}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+#reset{min-width:11.5em}
+@media(max-width:900px){.top .shell{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- gift list (shared row: used by the list and by the shopping list) ---------- */
+.app{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;padding-top:20px;padding-bottom:28px;align-items:start}
+.inv{position:sticky;top:12px;display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 24px);overflow-y:auto;padding:4px;margin:-4px}
+.ih{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--dim);margin:10px 4px 2px}
+.mini + .ih,.rcpt h3 + .ih{margin-top:0}
+.ih b{color:var(--mute)}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch}
+.slot{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;min-height:62px}
+.srow.on .slot{border-color:var(--mint);background:var(--mintbg)}
+.slot .ic{width:44px;height:44px;border-radius:9px;background:var(--bg);display:grid;place-items:center}
+.slot .ic svg{width:34px;height:34px}
+.sn{display:block;font-weight:700;font-size:14.5px;line-height:1.25}
+.abbr{display:none}
+.sp{display:block;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv{font:700 15px Sora,sans-serif;white-space:nowrap}
+.slot.skip .sv{color:var(--dim)}
+.chev{display:none;width:16px;height:16px;color:var(--dim);transition:transform 220ms var(--ease)}
+.buy{display:none;font-size:12.5px;font-weight:600;text-decoration:none;padding:7px 11px;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--mint);white-space:nowrap;transition:border-color 160ms ease}
+.mini{order:98;display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 12px;margin-top:6px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);font-size:13px;color:var(--mute);white-space:nowrap}
+.mini b{font:800 17px Sora,sans-serif;color:var(--ink);margin-left:6px}
+.lb{font-style:normal}
+.mini em{font-style:normal;font-weight:700;color:var(--mint)}
+.mini.over em{color:var(--bad)}
+.hint{order:99;font-size:12px;color:var(--dim);margin:6px 4px 0}
+@media(hover:none){.hint{display:none}}
+.rcpt{display:none}
+.ih span{text-transform:uppercase;letter-spacing:.06em;font-size:11.5px}
+
+/* ---------- small things: a tick list under the main list ---------- */
+.smalls{padding-top:8px;padding-bottom:30px}
+.smalls>h2{font-size:22px}
+.smalls p.l{margin:6px 0 14px;color:var(--mute)}
+.smcat{margin-top:18px}
+.smhd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:0 4px 8px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.smhd h3{font-size:16px}
+.smhd span{font-size:13px;color:var(--mute);white-space:nowrap}
+.smhd span b{color:var(--ink)}
+.smgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px}
+.smi{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;transition:border-color 160ms ease,background-color 160ms ease}
+.smi.on{border-color:var(--mint);background:var(--mintbg)}
+.smi label{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:4px 12px;align-items:start;min-height:44px;padding:11px 12px 4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.smi input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--mint);cursor:pointer}
+.smn{display:block;font-weight:700;font-size:14.5px;line-height:1.3}
+.smp{display:block;font-size:12.5px;color:var(--mute);line-height:1.35;margin-top:1px}
+.smw{display:block;font-size:13.5px;color:var(--soft);line-height:1.4;margin-top:4px}
+.smr{text-align:right;font:700 15px Sora,sans-serif;white-space:nowrap}
+.smr small{display:block;font:500 11.5px Inter,sans-serif;color:var(--mute);margin-top:3px}
+.sml{display:flex;flex-wrap:wrap;gap:6px;padding:4px 12px 11px 48px}
+.sml a{font-size:12.5px;font-weight:600;text-decoration:none;padding:6px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--mint);white-space:nowrap;transition:border-color 160ms ease}
+@media(pointer:coarse){.sml a{padding-top:9px;padding-bottom:9px}}
+@media(hover:hover){.smi:not(.on):hover{border-color:var(--line2)}.sml a:hover{border-color:var(--mint)}}
+
+/* strip: the gift list as a sticky row of chips */
+[data-strip] .app{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:0}
+[data-strip] .inv{top:0;z-index:5;flex-direction:row;align-items:stretch;gap:8px;max-height:none;overflow-x:auto;overflow-y:hidden;margin:0 calc(-1*var(--pad));padding:10px var(--pad);background:rgba(13,16,15,.86);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);scrollbar-width:none;overscroll-behavior-x:contain}
+[data-strip] .inv::-webkit-scrollbar{display:none}
+@media(max-width:1000px){[data-strip] .inv{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}}
+[data-strip] .inv .ih,[data-strip] .inv .hint,[data-strip] .inv .sp,[data-strip] .inv .full{display:none}
+[data-strip] .inv .abbr{display:inline}
+[data-strip] .inv .srow{flex:0 0 auto}
+[data-strip] .inv .slot{grid-template-columns:32px auto auto;gap:8px;min-height:48px;padding:6px 14px 6px 7px;border-radius:999px}
+[data-strip] .inv .slot .ic{width:32px;height:32px;border-radius:50%}
+[data-strip] .inv .slot .ic svg{width:22px;height:22px}
+[data-strip] .inv .sv{font-size:13.5px;color:var(--mute)}
+[data-strip] .inv .srow.on .sv{color:var(--ink)}
+[data-strip] .mini{order:-1;position:sticky;left:0;z-index:1;flex:0 0 auto;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;margin:0;padding:3px 12px;border-radius:14px;line-height:1.25;box-shadow:8px 0 12px -4px rgba(0,0,0,.6)}
+[data-strip] .mini .lb{display:none}
+[data-strip] .mini b{margin:0;font-size:15px}
+[data-strip] .mini em{font-size:12px}
+[data-strip] .mini{min-width:92px}
+[data-strip] .inv .sv{min-width:3.4em;text-align:right}
+
+/* ---------- layout b: one list, opens in place ---------- */
+[data-dir=b] .app{grid-template-columns:minmax(0,1fr);max-width:1180px}
+[data-dir=b] .inv{position:static;max-height:none;overflow:visible;gap:8px}
+[data-dir=b] .mini{order:-1;position:sticky;top:8px;z-index:5;margin:0;padding:10px 16px}
+[data-dir=b] .ih{margin-top:14px}
+[data-dir=b] .mini + .ih{margin-top:4px}
+[data-dir=b] .srow{background:var(--panel);border:1px solid var(--line);border-radius:14px;transition:border-color 160ms ease,background-color 160ms ease}
+[data-dir=b] .srow.on{border-color:var(--mint);background:var(--mintbg)}
+[data-dir=b] .slot{border:0;background:none;grid-template-columns:52px minmax(0,1fr) auto 16px;min-height:72px;padding:10px 14px;border-radius:14px}
+[data-dir=b] .srow.on .slot{background:none}
+[data-dir=b] .slot .ic{width:52px;height:52px}
+[data-dir=b] .slot .ic svg{width:40px;height:40px}
+[data-dir=b] .sn{font-size:16px}
+[data-dir=b] .sp{font-size:13.5px}
+[data-dir=b] .sv{font-size:17px}
+[data-dir=b] .chev{display:block}
+[data-dir=b] .srow.on .chev{transform:rotate(180deg);color:var(--mint)}
+[data-dir=b] .buy{display:inline-flex;align-items:center;align-self:center;margin-right:14px;min-height:36px}
+[data-dir=b] .srow.on{border-radius:14px 14px 0 0;border-bottom-color:transparent}
+[data-dir=b] .pane{margin:-9px 0 8px;border:1px solid var(--mint);border-top:0;border-radius:0 0 14px 14px}
+[data-dir=b] .ptop{grid-template-columns:minmax(0,1fr)}
+[data-dir=b] .plinth{display:none}
+[data-dir=b] .ptop{padding:18px 20px}
+
+
+[data-dir=b] .pday{display:none}
+[data-dir=b] .ptop h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-dir=b] .pwhy{margin-top:0}
+@media(max-width:620px){[data-dir=b] .buy{margin-right:12px}[data-dir=b] .slot{grid-template-columns:44px minmax(0,1fr) 16px;gap:2px 12px;padding:10px 6px 10px 12px}[data-dir=b] .slot .ic{width:44px;height:44px;grid-row:1/3}[data-dir=b] .slot .ic svg{width:34px;height:34px}[data-dir=b] .sv{grid-column:2;justify-self:start;font-size:14.5px}[data-dir=b] .chev{grid-column:3;grid-row:1/3}}
+
+/* ---------- layout c: shelf of tabs + shopping list ---------- */
+[data-dir=c] .inv{grid-column:1/-1}
+[data-dir=c] .rcpt{display:block;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px}
+.rcpt h3{font-size:17px;margin-bottom:10px}
+.rcpt .srow{gap:8px;border-bottom:1px dashed var(--line);align-items:center}
+.rcpt .slot{grid-template-columns:minmax(0,1fr) auto;background:none;border:0;border-radius:8px;padding:8px 6px;min-height:52px}
+.rcpt .srow.on .slot{background:none}
+.rcpt .srow.on .sn{color:var(--mint)}
+.rcpt .ic,.rcpt .chev{display:none}
+.rcpt .buy{display:inline-flex}
+.rcpt .rt{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 6px 0;font-size:13px;color:var(--mute)}
+.rcpt .rt b{font:800 22px Sora,sans-serif;color:var(--ink);margin-left:6px}
+.rcpt .rt em{font-style:normal;font-weight:700;color:var(--mint)}
+.rcpt .rt.over em{color:var(--bad)}
+@media(min-width:1001px){[data-dir=c] .inv{justify-content:center}[data-dir=c] .inv .srow{flex:1 1 0;max-width:230px}[data-dir=c] .inv .slot{grid-template-columns:32px minmax(0,1fr) auto}}
+@media(min-width:1200px){html[data-dir=c] .app{grid-template-columns:minmax(0,1fr) 340px}[data-dir=c] .rcpt{position:sticky;top:84px}[data-dir=c] .mini{display:none}}
+
+/* ---------- inspect pane ---------- */
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;scroll-margin-top:80px}
+.pane.swap .fade{animation:in 200ms var(--ease)}
+@keyframes in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.ptop{display:grid;grid-template-columns:240px minmax(0,1fr);gap:26px;padding:22px 24px;border-bottom:1px solid var(--line);align-items:start}
+.plinth{height:190px;border-radius:14px;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 100%,rgba(95,212,160,.16),transparent 60%),repeating-linear-gradient(0deg,transparent 0 23px,rgba(255,255,255,.035) 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,rgba(255,255,255,.035) 23px 24px),var(--bg);border:1px solid var(--line)}
+.plinth svg{width:150px;height:150px;filter:drop-shadow(0 14px 18px rgba(0,0,0,.55))}
+[data-art=cpu] text,[data-row=cpu] .ic text{font-size:8.6px}
+.pday{font-size:12.5px;font-weight:700;color:var(--berry);margin-bottom:6px}
+.ptop h2{font-size:clamp(24px,2.2vw,32px)}
+.pwhy{margin:8px 0 0;max-width:72ch;color:var(--soft)}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.fact{font-size:13px;padding:5px 10px;border-radius:8px;background:var(--raise);border:1px solid var(--line)}
+.fact b{color:var(--mute);font-weight:600;margin-right:5px}
+.warn{margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--goldbg);border:1px solid rgba(242,193,78,.25);font-size:13.5px;max-width:95ch}
+.pbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:14px 24px 0}
+.pbar h3{font-size:16px;color:var(--mute);font-family:Inter,sans-serif;font-weight:600;letter-spacing:0}
+.seg{display:inline-flex;padding:3px;border-radius:11px;background:var(--bg);border:1px solid var(--line)}
+.seg button{border:0;background:transparent;padding:7px 14px;min-height:38px;border-radius:8px;font-weight:600;font-size:13.5px;color:var(--mute);transition:background-color 160ms ease,color 160ms ease}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.4),inset 0 -2px 0 var(--mint)}
+@media(max-width:720px){.ptop{grid-template-columns:64px minmax(0,1fr);gap:10px 14px;padding:16px}.ptop>div:last-child{display:contents}.plinth{height:64px;border-radius:12px;grid-row:1/3}.plinth svg{width:48px;height:48px;filter:none}.ptop h2{align-self:center;grid-row:1/3}.pwhy,.facts,.warn{grid-column:1/-1;margin-top:0}.pbar{padding:12px 18px 0}}
+
+/* ---------- option cards ---------- */
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:12px;padding:14px 24px 24px}
+.oc{position:relative;display:flex;flex-direction:column;gap:10px;background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;transition:border-color 160ms ease,background-color 160ms ease,transform 160ms var(--ease),box-shadow 160ms ease}
+.oc:active{transform:scale(.992)}
+@supports(grid-template-rows:subgrid){.oc{display:grid;grid-row:span 6;grid-template-rows:subgrid;row-gap:10px}.olinks,.pick{align-self:end}}
+.oc.on{border-color:var(--mint);background:linear-gradient(var(--mintbg),var(--mintbg)),var(--raise)}
+.ohead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.otier{display:flex;align-items:center;min-height:22px;font-size:12px;font-weight:700;color:var(--mute)}
+.oname{font:700 16px/1.25 Sora,sans-serif;margin-top:2px}
+.oprice{font:800 22px/1 Sora,sans-serif;white-space:nowrap;text-align:right}
+.oprice small{display:block;font:500 12px Inter,sans-serif;color:var(--mute);margin-top:4px}
+.mypick{display:inline-block;font-size:12px;font-weight:800;color:#2a1f00;background:var(--gold);padding:1px 7px;border-radius:6px;margin-left:6px}
+.verdict{font-size:13px;padding:7px 10px;border-radius:9px;border:1px solid var(--line)}
+.v-good{background:var(--mintbg);border-color:rgba(95,212,160,.3)}.v-good b{color:var(--mint)}
+.v-mid{background:var(--goldbg);border-color:rgba(242,193,78,.28)}.v-mid b{color:var(--gold)}
+.v-bad{background:var(--badbg);border-color:rgba(255,138,154,.28)}.v-bad b{color:var(--bad)}
+.vt{background:none;border:0}
+.specs{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;font-size:13px}
+.specs dt{color:var(--mute)}
+.specs dd{margin:0;font-weight:600}
+.pc{display:grid;align-content:start;gap:3px;font-size:13.5px;margin:0;padding:0;list-style:none}
+.pc li{padding-left:18px;position:relative;line-height:1.4;color:var(--soft)}
+.pc li svg{position:absolute;left:0;top:3px;width:12px;height:12px}
+.olinks{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.olinks a{font-size:12.5px;font-weight:600;text-decoration:none;padding:6px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--mint);white-space:nowrap;transition:border-color 160ms ease}
+.olinks + .pick{margin-top:0}
+.pick{margin-top:auto;min-height:42px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);font-weight:700;font-size:14px;white-space:nowrap}
+.pick .dl{font-weight:600;color:var(--mute);margin-left:2px}
+.pick[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:#06120c}
+@media(max-width:720px){.opts{padding:12px 14px 18px}}
+@media(pointer:coarse){.keys button{min-height:44px}.keys{gap:0 14px}.pick{min-height:46px}.olinks a,.buy{padding-top:9px;padding-bottom:9px}}
+
+/* ---------- compare table ---------- */
+.tw{overflow-x:auto;padding:14px 24px 24px;overscroll-behavior-x:contain}
+table.cmp{border-collapse:separate;border-spacing:0;width:100%;min-width:680px;font-size:13.5px}
+.cmp th,.cmp td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;transition:background-color 160ms ease}
+.cmp thead th{font:700 14px Sora,sans-serif;background:var(--raise);min-width:150px}
+.cmp thead td,.cmp tbody th{background:var(--panel);position:sticky;left:0;z-index:1;min-width:0}
+.cmp tbody th{color:var(--dim);font-weight:600;white-space:nowrap;width:1%}
+.cmp td.on{background:var(--mintbg)}
+.cmp thead th.on{background:linear-gradient(var(--mintbg),var(--mintbg)),var(--raise);box-shadow:inset 0 2px 0 var(--mint)}
+.cmp .pick{min-height:36px;padding:4px 12px;min-width:10em}
+.cmp .dim{color:var(--mute)}
+.tw:focus-visible{outline-offset:-2px}
+.cmp a{color:var(--mint)}
+@media(max-width:720px){.tw{padding:12px 0 18px 14px}.cmp tbody th{white-space:normal;min-width:88px;max-width:30vw}}
+
+/* ---------- for dad ---------- */
+.dad{border-top:1px solid var(--line);background:var(--bg2);padding:28px 0 18px}
+.dad h2{font-size:22px}
+.dad p.l{margin:6px 0 16px;color:var(--mute)}
+.tips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tip{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.tip b{display:block;font:700 15px/1.3 Sora,sans-serif;margin-bottom:5px}
+.tip p{margin:0;font-size:14px;color:#c9ccc7}
+.tip a{color:var(--mint);font-weight:600}
+.foot{font-size:12.5px;color:var(--dim);padding:16px 0 26px}
+@media(max-width:1000px){.tips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.tips{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- layout switcher (only while choosing a direction) ---------- */
+.dirs{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:4px;padding:5px;border-radius:14px;background:rgba(0,0,0,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line2);box-shadow:0 10px 30px rgba(0,0,0,.6);max-width:calc(100vw - 16px)}
+.dirs span{font-size:12px;color:var(--mute);padding:0 6px 0 10px;font-weight:700;white-space:nowrap}
+.dirs button{border:0;background:transparent;border-radius:10px;padding:8px 13px;min-height:42px;font-weight:700;font-size:13.5px;color:var(--mute);white-space:nowrap;transition:background-color 160ms ease,color 160ms ease}
+.dirs button[aria-pressed=true]{background:var(--gold);color:#2a1f00}
+.dirs button i{font-style:normal}
+@media(max-width:1000px){.dirs button i{display:none}.dirs button{min-width:46px}}
+@media(max-width:520px){.dirs span{display:none}}
+
+/* hover only where a real pointer exists, so phones never get stuck hover states */
+@media(hover:hover){
+.btn:not(:disabled):hover{border-color:var(--mint)}
+.btn.main:hover{background:#78e0b2}
+.slot:hover{border-color:var(--line2);background:var(--raise)}
+.srow.on .slot:hover{border-color:var(--mint);background:var(--mintbg)}
+[data-dir=b] .slot:hover,.rcpt .slot:hover{background:rgba(255,255,255,.035)}
+.keys button:hover{color:var(--ink)}
+.bar i:hover{filter:brightness(1.18)}
+.buy:hover,.olinks a:hover{border-color:var(--mint)}
+.oc:hover{border-color:var(--line2);transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.oc.on:hover{border-color:var(--mint)}
+.pick:not([aria-pressed=true]):hover{border-color:var(--mint)}
+.seg button:not([aria-pressed=true]):hover{color:var(--ink)}
+.dirs button:not([aria-pressed=true]):hover{color:var(--ink);background:rgba(255,255,255,.07)}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:color,background-color,border-color,opacity!important}.press:active,.oc:active,.oc:hover{transform:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="shell">
+    <div>
+      <h1>RJ's birthday &amp; Christmas wish list</h1>
+      <div class="when" id="when"></div>
+    </div>
+    <div class="load" id="load">
+      <div class="lrow"><div class="tot"><span id="totn">$0</span><span class="of">if every pick was bought</span></div><div class="left" data-t="left"></div></div>
+      <div class="bar" id="bar"></div>
+      <div class="keys" id="keys"></div>
+      <div class="lacts"><button class="btn main press" id="copy" type="button">Copy list for Dad</button><button class="btn press" id="reset" type="button">Reset to my picks</button></div>
+    </div>
+  </div>
+</header>
+
+<main class="shell app" id="app">
+  <nav class="inv" id="inv" aria-label="Gifts"></nav>
+  <section class="pane" id="pane" aria-label="Options"></section>
+  <aside class="rcpt" id="rcpt" aria-label="Shopping list"></aside>
+</main>
+<section class="shell smalls" id="smalls" aria-labelledby="smh" hidden>
+  <h2 id="smh">Small things</h2>
+  <p class="l">Tick anything you'd like to get. Each one is optional.</p>
+  <div id="smbody"></div>
+</section>
+<div class="sr" id="say" aria-live="polite"></div>
+
+<section class="dad">
+  <div class="shell">
+    <h2>For Dad: how to pay less</h2>
+    <p class="l">Four habits that cover almost everything on this list.</p>
+    <div class="tips">
+      <div class="tip"><b>Check price history</b><p>Paste an Amazon link into <a href="https://camelcamelcamel.com">CamelCamelCamel</a>. It shows if today's price is really low and emails you when it drops.</p></div>
+      <div class="tip"><b>Buy the CPU used, safely</b><p>The eBay links are already filtered to US sellers. Pick 99%+ feedback with returns, then "Make offer" 10–15% under. eBay refunds you if it arrives broken.</p></div>
+      <div class="tip"><b>Look at open-box first</b><p>On Amazon, check <a href="https://www.amazon.com/Warehouse-Deals/b?ie=UTF8&node=10158976011">Amazon Resale</a> (inspected returns, still covered). Best Buy has Open-Box for the monitor.</p></div>
+      <div class="tip"><b>Get cash back</b><p>Start from <a href="https://www.rakuten.com">Rakuten</a> before buying at Newegg, Best Buy or eBay. A few percent back, free.</p></div>
+    </div>
+    <div class="foot">For a Dell Precision 5820 (Xeon W-2223, PCIe 3.0, 950 W). Prices are what these sold for around Dec 9, 2026, and change daily: check the link before buying.</div>
+  </div>
+</section>
+
+
+
+<script>
+{
+const art={
+cpu:'<svg viewBox="0 0 64 64"><g fill="none" stroke="#8fa3b5" stroke-width="2.5" stroke-linecap="round">'+[14,22,30,38,46].map(v=>`<path d="M${v+2} 5v7M${v+2} 52v7M5 ${v+2}h7M52 ${v+2}h7"/>`).join('')+'</g><rect x="12" y="12" width="40" height="40" rx="6" fill="#3b5f8f"/><rect x="18" y="18" width="28" height="28" rx="3" fill="#cfd9e6"/><path d="M18 18h28v6H18z" fill="#e6edf5"/><text x="32" y="38" text-anchor="middle" font-size="10" font-weight="800" fill="#3b5f8f" font-family="Sora,sans-serif">XEON</text></svg>',
+cool:'<svg viewBox="0 0 64 64"><rect x="10" y="8" width="44" height="42" rx="4" fill="#9a6b45"/>'+[0,1,2,3,4,5,6].map(i=>`<rect x="${12+i*6}" y="10" width="3" height="38" fill="#c49a76"/>`).join('')+'<circle cx="32" cy="29" r="14" fill="#5a3a24"/><circle cx="32" cy="29" r="4" fill="#c49a76"/><path d="M32 29 L32 16 M32 29 L44 33 M32 29 L22 38" stroke="#c49a76" stroke-width="5" stroke-linecap="round"/><rect x="24" y="50" width="16" height="7" rx="2" fill="#8fa3b5"/></svg>',
+ssd:'<svg viewBox="0 0 64 64"><rect x="3" y="22" width="58" height="20" rx="3" fill="#1f2a36"/><rect x="9" y="26" width="13" height="12" rx="1.5" fill="#596b7d"/><rect x="25" y="26" width="13" height="12" rx="1.5" fill="#596b7d"/><rect x="41" y="27" width="9" height="10" rx="1.5" fill="#8fa3b5"/><path d="M54 24h6v16h-6" fill="#d8b24a"/><circle cx="6.5" cy="32" r="2.5" fill="#cfd9e6"/><text x="32" y="55" text-anchor="middle" font-size="10" font-weight="800" fill="#8fa3b5" font-family="Sora,sans-serif">2 TB</text></svg>',
+mon:'<svg viewBox="0 0 64 64"><rect x="3" y="8" width="58" height="35" rx="3" fill="#1f2a36"/><rect x="6" y="11" width="52" height="29" rx="1.5" fill="#3a7bd5"/><path d="M6 34 L22 22 L32 29 L45 17 L58 27 V40 H6Z" fill="#7fb6f0"/><circle cx="48" cy="17" r="3" fill="#f2c14e"/><rect x="28" y="43" width="8" height="8" fill="#596b7d"/><rect x="17" y="51" width="30" height="4" rx="2" fill="#596b7d"/></svg>',
+mic:'<svg viewBox="0 0 64 64"><rect x="8" y="10" width="22" height="30" rx="8" fill="#26303b"/><circle cx="19" cy="21" r="6" fill="#596b7d"/><circle cx="19" cy="21" r="2.5" fill="#26303b"/><rect x="12" y="33" width="14" height="3" rx="1.5" fill="#4cb487"/><path d="M31 18c8 2 10 10 6 16" stroke="#8fa3b5" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M35 12c12 3 15 17 8 26" stroke="#8fa3b5" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".6"/><rect x="38" y="40" width="18" height="12" rx="3" fill="#26303b"/><rect x="44" y="52" width="6" height="6" rx="1" fill="#8fa3b5"/></svg>',
+ups:'<svg viewBox="0 0 64 64"><rect x="6" y="30" width="52" height="14" rx="4" fill="#26303b"/>'+[0,1,2,3,4].map(i=>`<rect x="${11+i*9}" y="34" width="6" height="6" rx="1.5" fill="#596b7d"/>`).join('')+'<circle cx="54" cy="37" r="2" fill="#4cb487"/><path d="M6 37 C-2 37, 2 54, 14 54" stroke="#26303b" stroke-width="3" fill="none"/><path d="M36 6 L24 22 H33 L28 28 L42 14 H33 Z" fill="#f2c14e"/></svg>',
+fun:'<svg viewBox="0 0 64 64"><rect x="10" y="26" width="44" height="30" rx="4" fill="#8f1a2e"/><rect x="6" y="18" width="52" height="12" rx="3" fill="#b3263f"/><rect x="28" y="18" width="8" height="38" fill="#f2c14e"/><path d="M32 18 C24 4, 12 10, 22 18 M32 18 C40 4, 52 10, 42 18" stroke="#f2c14e" stroke-width="4" fill="none" stroke-linecap="round"/></svg>'
+};
+const az=q=>`https://www.amazon.com/s?k=${encodeURIComponent(q)}`;
+/* option: [tier, name, price, rangeText, specs{}, pros[], cons[], worth, links[[label,url]], rec] */
+const gifts=[
+{id:'cpu',day:'b',name:'Faster processor',short:'CPU',
+ why:'My 4-core chip is the bottleneck for Roblox Studio, multitasking and AI prep. This PC takes a much bigger chip in the same socket, and used ones are cheap.',
+ facts:[['Fits my PC?','Yes. My board already runs a W-22xx chip, so every option here works.'],['Buy','Used, from a US seller (arrives in time)'],['Goes with','The cooler below (hotter chip)']],
+ check:'Before the swap: update the Dell BIOS while the old chip is still in, so the new one is recognized.',
+ keys:['Cores / threads','Cores vs. my 4','Max boost','Used price range'],
+ opts:[
+ ['Budget','Xeon W-2255',280,'$240–320',{'Cores / threads':'10 / 20','Cores vs. my 4':'2.5×','Max boost':'4.5 GHz','Used price range':'$240–320'},['Big jump for the money','Highest single-core boost of the three'],['Costs almost as much as the 14-core'],'<b>Okay.</b> Only if a 2275 can\'t be found near $300.',[['eBay (US)','https://www.ebay.com/sch/i.html?_nkw=xeon+w-2255+SRGV8&LH_PrefLoc=1']]],
+ ['Best value','Xeon W-2275',330,'$190–400',{'Cores / threads':'14 / 28','Cores vs. my 4':'3.5×','Max boost':'4.6 GHz','Used price range':'$190–400'},['3.5× the cores for ~$50 more than the 10-core','Plenty for Studio + AI + multitasking'],['Runs hotter than my chip, so it needs the better cooler'],'<b>Yes.</b> The sweet spot. Offer around $300.',[['eBay (US)','https://www.ebay.com/sch/i.html?_nkw=xeon+w-2275+SRGSP&LH_PrefLoc=1']],1],
+ ['Premium','Xeon W-2295',560,'$530–590',{'Cores / threads':'18 / 36','Cores vs. my 4':'4.5×','Max boost':'4.6 GHz','Used price range':'$530–590'},['Fastest chip this PC can take'],['Over half the whole budget','Only ~30% more cores than the 2275'],'<b>No,</b> not on this budget.',[['eBay (US)','https://www.ebay.com/sch/i.html?_nkw=xeon+w-2295+SRGSL&LH_PrefLoc=1']]]
+ ]},
+{id:'cool',day:'b',name:'CPU cooler',short:'Cooler',
+ why:'The new chip runs about 45 W hotter. Without a better cooler it slows itself down, and it needs to stay quiet in my bedroom.',
+ facts:[['Arrives with','The CPU (birthday)'],['Fits my PC?','Yes, a known drop-in for the 5820']],
+ keys:['What it is','Fans','Noise','Paste included'],
+ opts:[
+ ['Cheapest','Keep my cooler + Arctic MX-6 paste',8,'$6–9',{'What it is':'My current heatsink','Fans':'Existing','Noise':'Louder under load','Paste included':'This is the paste'},['Almost free'],['May not cool a 165 W chip, so it could throttle'],'<b>Only</b> if my cooler is already the big dual-fan version.',[['Amazon',az('Arctic MX-6 thermal paste')]]],
+ ['Best value','Noctua NH-U9DX i4',85,'$80–109',{'What it is':'Tower cooler for Xeon','Fans':'2 × 92 mm','Noise':'Very quiet (about 18 dB)','Paste included':'Yes (NT-H1)'},['Made for this socket, easy fit','Very quiet, 6-year warranty'],['Costs more than keeping the stock one'],'<b>Yes.</b> Protects the CPU upgrade.',[['Newegg','https://www.newegg.com/p/N82E16835608042'],['Photos','https://noctua.at/en/nh-u9dx-i4']],1]
+ ]},
+{id:'ssd',day:'b',name:'2 TB fast storage',short:'SSD',
+ why:'My AI models load from a 90 MB/s hard drive. An SSD loads a 40 GB model in seconds instead of about 7 minutes. My slots are PCIe 3.0, so a cheap drive is as fast as an expensive one here.',
+ facts:[['Speed in my PC','~3,000–3,500 MB/s max (PCIe 3.0)'],['vs. my D: drive','~35× faster'],['Install','Free slot inside, or an ~$18 M.2-to-PCIe adapter']],
+ keys:['Interface','Rated read speed','Speed in my PC','Warranty'],
+ opts:[
+ ['Cheapest','Verbatim Vi3000 2TB',202,'~$202 when in stock',{'Interface':'PCIe 3.0','Rated read speed':'3,100–3,300 MB/s','Speed in my PC':'Full speed','Warranty':'Check listing'},['Gen 3 = exactly what my PC can use','Cheapest 2 TB from a real brand'],['Often out of stock','Slower with lots of small files'],'<b>Yes,</b> if it\'s in stock.',[['Newegg','https://www.newegg.com/VERBATIM-AMERICAS-LLC-Internal-SSDs/BrandSubCat/ID-178068-636']]],
+ ['Best value','Patriot 2TB NVMe (Newegg deal)',245,'$245 with code',{'Interface':'NVMe (see listing)','Rated read speed':'See listing','Speed in my PC':'Up to ~3,500 MB/s','Warranty':'See listing'},['Under my $250 limit','Promo code PATRTMEMDCT37, through Dec 31'],['Exact model varies by listing'],'<b>Yes.</b> Good price for 2 TB right now.',[['Deal','https://www.dealnews.com/c473/Computers/Storage/Hard-Drives/Internal-Hard-Drives/f1284/SSD/f1398/2-TB/']],1],
+ ['Well-known','WD Blue SN5100 2TB',274,'$274–290',{'Interface':'PCIe 4.0','Rated read speed':'7,100 MB/s','Speed in my PC':'~3,500 MB/s (limited by PCIe 3.0)','Warranty':'5 years'},['Big brand, long warranty','Ready for a faster PC later'],['Over my $250 limit','Extra speed is wasted in this PC'],'<b>Maybe.</b> Only for the brand and warranty.',[['Amazon',az('WD Blue SN5100 2TB')]]],
+ ['Well-known','Kingston NV3 2TB',280,'~$280',{'Interface':'PCIe 4.0','Rated read speed':'6,000 MB/s','Speed in my PC':'~3,500 MB/s','Warranty':'See listing'},['Trusted brand'],['Over my $250 limit'],'<b>Maybe.</b> Same reasoning as the WD.',[['Amazon',az('Kingston NV3 2TB')]]]
+ ]},
+{id:'mon',day:'b',name:'Second monitor',short:'Monitor',
+ why:'One screen is cramped for Studio, AI tools and Discord at once. A 27" 1440p matches my current screen exactly.',
+ facts:[['Match','27", 2560×1440 (1440p)'],['Connects','DisplayPort or HDMI to my GPU']],
+ keys:['Size / resolution','Refresh rate','Panel','Notes'],
+ opts:[
+ ['Cheapest','KTC H27D9',129,'$129 at Best Buy',{'Size / resolution':'27" 1440p','Refresh rate':'100–120 Hz','Panel':'IPS','Notes':'Thin bezels'},['Lowest price for a matching screen','IPS = good colors and viewing angles'],['Basic stand','Lesser-known brand'],'<b>Yes.</b> A second screen doesn\'t need to be fancy.',[['Best Buy','https://www.bestbuy.com/site/searchpage.jsp?st=KTC+H27D9']],1],
+ ['Cheap','MSI MAG 274QF E20',135,'~$135',{'Size / resolution':'27" 1440p','Refresh rate':'200 Hz','Panel':'IPS','Notes':'HDR400, 400 nits'},['Brighter, much faster refresh','Big-name brand'],['$6 more than the KTC'],'<b>Yes.</b> Basically a tie with the KTC.',[['Newegg','https://www.newegg.com/p/pl?d=MSI+MAG+274QF+E20']]],
+ ['Mid','Z-Edge AGEX A27Q',150,'~$150',{'Size / resolution':'27" 1440p','Refresh rate':'144 Hz','Panel':'Fast IPS','Notes':'—'},['Fast refresh'],['Costs more than the MSI for less'],'<b>No.</b> The MSI is better for less.',[['Newegg','https://www.newegg.com/p/pl?d=Z-Edge+AGEX+A27Q']]],
+ ['High','Asus TUF VG27AQM5A',199,'~$199',{'Size / resolution':'27" 1440p','Refresh rate':'300 Hz','Panel':'See listing','Notes':'Better stand'},['Very fast refresh, good brand'],['300 Hz is wasted on a side screen'],'<b>No</b> for a second screen.',[['Amazon',az('Asus TUF VG27AQM5A')]]],
+ ['Highest','Dell S2722DGM',220,'$200–250',{'Size / resolution':'27" 1440p curved','Refresh rate':'165 Hz','Panel':'VA','Notes':'Curved'},['Strong contrast (VA)'],['Curved screens look odd next to a flat one'],'<b>No.</b> Doesn\'t match well.',[['Dell','https://www.dell.com/en-us/search/S2722DGM']]]
+ ]},
+{id:'mic',day:'x',name:'Wireless clip-on mic',short:'Mic',
+ why:'For talking to AI, Discord calls, recording my voice and maybe streaming. Clips on and goes anywhere. My current mic is a $30 airport headset.',
+ facts:[['Works with','My PC (USB-C) and an iPhone 15 or newer'],['"Backup rec"','The mic saves its own copy too. Only matters for filming.'],['Honest note','At the desk only, a USB desk mic can sound better for the price']],
+ check:'DJI was added to a US restricted list, so its newest mics aren\'t sold here. The older DJI Mic Mini is still listed, but Hollyland and Rode are safer buys.',
+ keys:['Mics in box','Backup recording','Battery','Plugs into PC','Weight per mic'],
+ opts:[
+ ['Cheapest','Hollyland Lark A1 Duo',40,'$30–40',{'Mics in box':'2','Backup recording':'No','Battery':'Up to 9 h per mic (54 h with case)','Plugs into PC':'Yes, USB-C','Weight per mic':'8 g'},['Two mics for about $35','Noise cancelling, EQ in the app'],['Plastic build','Most basic sound here'],'<b>Yes</b> for trying it out; may want an upgrade later.',[['Walmart','https://www.walmart.com/ip/16559170207'],['Adorama','https://www.adorama.com/hllarka1duo.html']]],
+ ['Cheap','DJI Mic Mini',59,'$59–89',{'Mics in box':'1','Backup recording':'No','Battery':'About 10.5 h','Plugs into PC':'Yes','Weight per mic':'10 g'},['Very light, clean sound'],['One mic only','DJI support in the US is shaky right now'],'<b>Risky.</b> Fine product, bad timing.',[['Best Buy','https://www.bestbuy.com/product/dji-mic-mini-1-tx-1-rx/CZ9GHLFSG3']]],
+ ['Cheap','Hollyland Lark M2 (USB-C)',85,'$76–89',{'Mics in box':'2','Backup recording':'No','Battery':'About 40 h with case','Plugs into PC':'Yes, USB-C','Weight per mic':'9 g'},['Button-size mics, 24-bit sound','Long battery'],['Magnet clip only','USB-C receiver only'],'<b>Yes.</b> Great sound for the money.',[['Walmart','https://www.walmart.com/search?q=Hollyland%20Lark%20M2%20USB-C']]],
+ ['Mid','Hollyland Lark M2 Combo',99,'~$99',{'Mics in box':'2','Backup recording':'No','Battery':'About 40 h with case','Plugs into PC':'Yes + Lightning + camera receivers','Weight per mic':'9 g'},['Same mics plus 3 receivers (PC, iPhone, camera)','Most flexible for the price'],['No backup recording'],'<b>Best value</b> for calls, AI and streaming.',[['Adorama','https://www.adorama.com/hllarkm2cmbo.html']],1],
+ ['Mid','Rode Wireless Micro',99,'$99–149',{'Mics in box':'2','Backup recording':'No','Battery':'About 18 h with case','Plugs into PC':'Yes, shows up as a mic','Weight per mic':'Tiny'},['Rode sound quality','Dead simple'],['No buttons or screen','Designed mainly for phones'],'<b>Good,</b> but the Hollyland Combo does more.',[['Target','https://www.target.com/s/rode+wireless+micro']]],
+ ['Mid','Rode Wireless ME',110,'$106–149',{'Mics in box':'1 + a mic in the receiver','Backup recording':'No','Battery':'About 7 h','Plugs into PC':'Yes','Weight per mic':'32 g'},['Receiver is also a mic (two people)','Automatic levels'],['Only one clip-on mic','Bigger, shorter battery'],'<b>Meh</b> for one person.',[['Adorama','https://www.adorama.com/rode-wireless-me-compact-microphone-system/p/rdwime']]],
+ ['High','Rode Wireless GO Gen 3',185,'$178–199',{'Mics in box':'2','Backup recording':'Yes, 32-bit float, 32 GB','Battery':'About 7 h (case recharges)','Plugs into PC':'Yes, works as a USB mic','Weight per mic':'Small box'},['Best sound on this list','Backup recording means a recording can\'t clip','Lasts years'],['About $90 more than the Hollyland','Bigger than button mics'],'<b>Yes</b> if you\'ll film videos or want it to last 3+ years.',[['Adorama','https://www.adorama.com/RDWIGOGEN3.html']]],
+ ['High','Hollyland Lark Max 2',199,'$199–223',{'Mics in box':'2','Backup recording':'Yes, 32-bit float, 8 GB each','Battery':'See listing','Plugs into PC':'Yes, USB-C','Weight per mic':'14 g'},['Pro features: AI noise cancelling, timecode','Up to 4 mics'],['More than calls and streaming need'],'<b>Only</b> for serious video work.',[['Adorama','https://www.adorama.com/hllarkmax2u.html']]],
+ ['Highest','Rode Wireless PRO',299,'~$299',{'Mics in box':'2 + 2 lavalier mics','Backup recording':'Yes, 32-bit float, 32 GB','Battery':'See listing','Plugs into PC':'Yes','Weight per mic':'Small box'},['Full pro kit with real lav mics','Timecode for syncing video'],['Overkill for this use','Fiddly controls'],'<b>No</b> for this budget.',[['Target','https://www.target.com/s/rode+wireless+pro']]]
+ ]},
+{id:'ups',day:'x',name:'Power protection',short:'Power',
+ why:'A surge protector stops a power spike from frying two pro graphics cards. A battery backup also keeps the PC on through a short outage.',
+ facts:[['If it\'s already on a surge protector','Pick "Skip"'],['Wired internet','Tested fine: 1000 Mbps link, 248 down / 222 up. No new cable needed.']],
+ keys:['Stops surges','Runs during outage','Upkeep'],
+ opts:[
+ ['Best value','Surge protector',30,'$20–40',{'Stops surges':'Yes','Runs during outage':'No','Upkeep':'None'},['Covers the most expensive risk','Cheap'],['PC shuts off if the power cuts'],'<b>Yes.</b> The must-have part.',[['Amazon',az('surge protector 3000 joules')]],1],
+ ['Used','CyberPower CP1500PFCLCD (used)',100,'$65–130',{'Stops surges':'Yes','Runs during outage':'A few minutes','Upkeep':'Battery every 3–5 yrs (~$90)'},['Time to save and shut down','Pure sine wave (right for my PSU)'],['Used battery may need replacing','$70 more than a surge protector'],'<b>Only</b> if the power goes out a lot.',[['eBay used','https://www.ebay.com/sch/i.html?_nkw=CP1500PFCLCD&LH_ItemCondition=3000&LH_PrefLoc=1'],['Battery','https://www.newegg.com/cyberpower-rb1280x2b-battery/p/04E-00BT-00091'],['Swap video','https://www.cyberpowersystems.com/resource_type/video/replacement/']]],
+ ['Skip','Skip (already have a surge protector)',0,'$0',{'Stops surges':'Already covered','Runs during outage':'No','Upkeep':'None'},['Frees money for a better mic'],[],'<b>Yes,</b> if the PC is already plugged into one.',[]]
+ ]},
+{id:'fun',day:'x',name:'Something fun',short:'Fun',
+ why:'A small surprise that isn\'t a computer part, only if money is left.',
+ facts:[],
+ keys:['What','Why'],
+ opts:[
+ ['Skip','Nothing extra',0,'$0',{'What':'—','Why':'Put the money toward a better mic'},['Lets the mic go up a tier'],[],'<b>Default.</b>',[],1],
+ ['Small','Dad\'s surprise pick',25,'~$25',{'What':'Anything fun','Why':'A surprise'},['Something unexpected'],[],'<b>Up to Dad.</b>',[]],
+ ['Desk','Quntis monitor light bar',50,'~$40–50',{'What':'Light that clips on the monitor','Why':'Lights the desk at night with no glare'},['Easier on the eyes at night'],['A lamp works too'],'<b>Nice to have.</b>',[['Amazon',az('Quntis monitor light bar')]]]
+ ]}
+];
+
+/* Gifts added after the first page (RJ 12-09). build.ps1 puts this right after the data copied from index.original.html.
+   Prices and links were looked up 2026-12-09 from store and review pages; they change, the card says so. */
+art.printer='<svg viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="6" fill="#26303b"/><rect x="13" y="13" width="38" height="32" rx="2" fill="#12181d"/><rect x="13" y="17" width="38" height="3" fill="#596b7d"/><rect x="27" y="14" width="10" height="9" rx="1.5" fill="#8fa3b5"/><path d="M30 23h4l-2 4z" fill="#f2c14e"/><rect x="26" y="29" width="12" height="4" rx="1" fill="#4cb487"/><rect x="24" y="33" width="16" height="8" rx="1" fill="#5fd4a0"/><rect x="16" y="41" width="32" height="3" rx="1" fill="#8fa3b5"/><rect x="14" y="49" width="14" height="3" rx="1.5" fill="#596b7d"/><circle cx="46" cy="50.5" r="2" fill="#4cb487"/></svg>';
+{
+const BSALE='https://us.store.bambulab.com/pages/christmas-new-year-sale';
+const BREF='https://us.store.bambulab.com/collections/refurbished-3d-printers';
+const MC='https://www.microcenter.com/product/678950/bambu-lab-p1s-3d-printer-(refurbished)';
+const ebay=q=>`https://www.ebay.com/sch/i.html?_nkw=${q}&LH_ItemCondition=3000&LH_PrefLoc=1`;
+const L=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+const K=['Nozzles','Closed box','Strong plastics','Colours at once','Track record'];
+const S=(a,b,c,d,e)=>({[K[0]]:a,[K[1]]:b,[K[2]]:c,[K[3]]:d,[K[4]]:e});
+gifts.splice(gifts.length-1,0,
+{id:'printer',cat:'Make things',day:'x',name:'3D printer',short:'Printer',
+ why:'To make useful things instead of buying them: organizers for my room, parts for the car and garden, and things I invent. Dad can use it too.',
+ facts:[['Step 1','Decide: brand new, or used to save about $100–250.'],['Step 2','Tap "Compare" below. Every printer is side by side.'],['Step 3','New: use the store link on its card. The Bambu sale ends Jan 5.'],['Step 4','Used: go through the yellow box first.'],['Also needed','Plastic to print with, about $15–25 a roll. Start with 2 or 3 rolls.'],['Why 2 nozzles','One prints the part, the other prints peel-off supports, so parts come out clean.'],['Why a closed box','Strong plastics warp in open air. A closed, warm box is what makes parts that last.']],
+ check:`Buying used, safest first: 1) ${L(BREF,'Bambu refurbished')}: tested, same warranty as new, often sold out. 2) ${L(MC,'Micro Center refurbished')}: in-store pickup, 15-day returns. 3) ${L(ebay('bambu+lab+3d+printer'),'eBay, used, US sellers')}: pick 99%+ feedback with returns. Ask the seller how many hours it has printed, what was replaced, and that it is removed from their account. ${L('https://all3dp.com/used-3d-printer-for-sale-a-buyers-guide/','Full used-printer checklist')}.`,
+ keys:K,
+ opts:[
+ ['Cheapest new','Bambu Lab A1 Combo',359,'$359 on sale (usually $399)',S('1','No, open frame','No. Easy plastics only (PLA, PETG, TPU)','4','Long and strong'),['Easiest printer to live with','4 colours included'],['No box, so tough plastics warp','One nozzle'],'<b>Okay.</b> A good first printer, but not for strong parts.',[['Bambu sale',BSALE]]],
+ ['Refurbished','Bambu Lab P1S (refurbished)',340,'$339–400',S('1','Yes, closed (not heated)','Some (ABS, ASA)','1 (4 with a spool box, extra)','Years of owner reports'),['Cheapest closed printer from a top brand','Refurbished and tested, with a warranty'],['Older model, replaced by the P2S','Often sold out; Micro Center is in-store only'],'<b>Yes,</b> if the lowest price matters most.',[['Bambu refurb',BREF],['Micro Center',MC],['eBay used',ebay('bambu+lab+p1s')]]],
+ ['Strong plastics','Qidi Q2',449,'$449–499',S('1','Yes, heated to 65°C','Yes, the best for the price (370°C nozzle)','1 (skip its colour add-on, poor reviews)','Reviewers call it reliable'),['Cheapest way to print really strong parts','Heated box'],['One nozzle','Its multi-colour box got poor reviews'],'<b>Yes,</b> for strong parts if one nozzle is enough.',[['Qidi store','https://us.qidi3d.com/collections/3d-printers/products/qidi-q2'],['Review','https://www.techradar.com/pro/qidi-q2-3d-printer-review']]],
+ ['Budget colour','Elegoo Centauri Carbon 2 Combo',449,'$369–449',S('1','Yes, closed (not heated)','Some','4','Mixed: good value, software needs work'),['Cheap, closed and 4 colours'],['Rougher software than Bambu','More assembly'],'<b>Maybe.</b> Good value, less polished.',[['Amazon',az('Elegoo Centauri Carbon 2 Combo')],['Review','https://www.tomshardware.com/3d-printing/elegoo-centauri-carbon-2-review']]],
+ ['2 nozzles','Bambu Lab X2D',599,'$589–599 (usually $649)',S('2','Yes, heated to 65°C','Yes','2 (with the 4-spool box: about $799)','A 250-hour test called it the one most people should get'),['Second nozzle prints peel-off supports, so parts come out clean','Closed, heated box for strong parts','Easy Bambu software'],['The second nozzle is slower and can\'t print soft rubbery plastic','Over half the budget'],'<b>Yes.</b> The best match for useful, strong parts.',[['Bambu sale',BSALE],['Review','https://www.cnckitchen.com/blog/bambu-lab-x2d-review-affordable-dual-nozzle-printing-with-a-catch']],1],
+ ['Easy all-rounder','Bambu Lab P2S Combo',649,'$649 on sale (usually $749)',S('1','Yes, closed','Yes (ABS, ASA)','4, and the spool box dries the plastic','Reviewers call it the least hassle'),['The "it just works" pick','4 colours included'],['One nozzle','Costs more than the 2-nozzle X2D without its spool box'],'<b>Yes,</b> if colours matter more than a second nozzle.',[['Bambu sale',BSALE],['Refurbished','https://us.store.bambulab.com/products/refurbished-bambu-lab-p2s-3d-printer']]],
+ ['4 heads, closed','Flashforge Creator 5 Pro',649,'$599–649',S('4 separate heads','Yes, heated to 65°C','Yes (320°C nozzle)','4, little waste','Strong hardware, unpolished software'),['Four heads and a heated box at this price'],['Software and setup are fiddly','Long warm-up before each print'],'<b>Maybe.</b> For someone who likes to tinker.',[['Amazon',az('Flashforge Creator 5 Pro')],['Review','https://www.notebookcheck.net/Four-print-heads-less-waste-Creator-5-Pro-tested.1364964.0.html']]],
+ ['4 heads','Snapmaker U1',699,'$699 (list $999)',S('4 separate heads','Open. Closed with an add-on top cover (not heated)','Yes, with the top cover (300°C nozzle)','4, fast, little waste','Good reviews, but new: no long-term record'),['Four heads: fast multi-material prints with very little waste'],['New, so nobody knows how it holds up over years','Needs the top cover for strong plastics'],'<b>Maybe.</b> Only if 3 or more nozzles matters more than a proven machine.',[['Specs','https://www.snapmaker.com/en-US/snapmaker-u1/specs'],['Review','https://www.tomshardware.com/3d-printing/snapmaker-u1-review']]],
+ ['Used','Bambu Lab X1 Carbon (used)',600,'$500–700 used',S('1','Yes, closed','Yes, built for them','1 (4 if the seller includes the spool box)','Proven for years, but no longer made; updates end May 2027'),['Was the top model for years'],['Discontinued in March 2026','A new X2D costs about the same'],'<b>Only</b> at $500 or less.',[['eBay used',ebay('bambu+lab+x1+carbon')]]],
+ ['Too much','Bambu Lab H2D',1399,'$1,399 and up',S('2','Yes, heated','Yes','2, more with spool boxes','Top marks from reviewers'),['Bigger, with two full-speed nozzles'],['More than the whole budget'],'<b>No,</b> not on this budget.',[['Bambu sale',BSALE]]],
+ ['Extra idea','Not picked yet',0,'$0',S('—','—','—','—','—'),['An extra idea: nothing is counted until one is picked'],[],'<b>Up to Dad.</b>',[]]
+ ]});
+/* start:N = which option the page opens on (so an extra idea adds $0 until someone picks). The star stays on the option marked 1. */
+gifts.find(g=>g.id==='printer').start=10;
+}
+
+/* ---- For the Suburban (RJ 12-09: "if it doesn't have CarPlay, I want CarPlay ... in the future a dash cam") ---- */
+art.car='<svg viewBox="0 0 64 64"><path d="M6 40V30l6-12h30l10 10 6 3v9z" fill="#3b5f8f"/><path d="M15 21h12v8H12zM30 21h10l8 8H30z" fill="#cfd9e6"/><rect x="4" y="38" width="56" height="5" rx="2" fill="#26303b"/><circle cx="18" cy="44" r="7" fill="#12181d"/><circle cx="18" cy="44" r="3" fill="#8fa3b5"/><circle cx="46" cy="44" r="7" fill="#12181d"/><circle cx="46" cy="44" r="3" fill="#8fa3b5"/><rect x="55" y="32" width="4" height="3" rx="1" fill="#f2c14e"/></svg>';
+art.cart='<svg viewBox="0 0 64 64"><path d="M8 22h40v18H8z" fill="none" stroke="#8fa3b5" stroke-width="3"/><path d="M18 22v18M28 22v18M38 22v18M8 31h40" stroke="#596b7d" stroke-width="2"/><rect x="6" y="40" width="44" height="4" rx="1.5" fill="#b3263f"/><circle cx="15" cy="50" r="6" fill="#12181d"/><circle cx="15" cy="50" r="2.5" fill="#8fa3b5"/><circle cx="41" cy="50" r="6" fill="#12181d"/><circle cx="41" cy="50" r="2.5" fill="#8fa3b5"/><path d="M50 42l8-14" stroke="#8fa3b5" stroke-width="3" stroke-linecap="round"/><path d="M54 26h8" stroke="#26303b" stroke-width="4" stroke-linecap="round"/></svg>';
+{
+const K=['Adds CarPlay','Dash cam','Sees behind','Fitting'];
+const S=(a,b,c,d)=>({[K[0]]:a,[K[1]]:b,[K[2]]:c,[K[3]]:d});
+gifts.splice(gifts.length-1,0,
+{id:'car',cat:'Car',day:'x',name:'For the Suburban',short:'Car',start:4,
+ why:'I might be getting a 2013 Chevy Suburban. I only want what the car is missing: a CarPlay screen for maps and music (no more than $100), and later a dash cam.',
+ facts:[['Bluetooth','Depends on the trim on a 2013. Check the car. A CarPlay screen plays phone sound either way.'],['Rear camera','Standard on the LTZ, an extra on the LT, so it may not have one. Check the car.'],['CarPlay','No 2013 Suburban has it (it started in 2016). This is the sure gap.'],['How these fit','They sit on the dash and plug into the 12 V socket. No tools, nothing is cut.']],
+ check:'Wait until the car is here. Then check two things: does it have a rear camera, and is there a free 12 V socket near the dash.',
+ keys:K,
+ opts:[
+ ['Cheapest','SANPTENT 7" CarPlay screen',70,'about $70',S('Yes, wireless','No','No','Sticks on the dash, plugs into 12 V'),['Cheapest real CarPlay screen found','Wireless: the phone connects by itself'],['Small 7" screen','Lesser-known brand'],'<b>Yes,</b> if the cheapest is wanted.',[['Amazon','https://www.amazon.com/SANPTENT-Portable-Touchscreen-Drivemate-Handsfree/dp/B0CLV21VVN']]],
+ ['Bigger screen','Krunia 9.26" CarPlay screen',90,'about $90',S('Yes, wireless','No','No','Sticks on the dash, plugs into 12 V'),['Big 9" screen, still under $100','Keeps the car\'s own radio'],['Lesser-known brand'],'<b>Yes.</b> Bigger screen, still under my $100 limit.',[['Amazon',az('Krunia 9.26 inch wireless CarPlay screen')]],1],
+ ['At the limit','LAMTTO 9" CarPlay screen',100,'about $100',S('Yes, wireless','No','No','Sticks on the dash, plugs into 12 V'),['Same brand as the bigger dash-cam screens'],['Right at my $100 limit'],'<b>Okay.</b> Only if the Krunia is sold out.',[['Amazon','https://www.amazon.com/LAMTTO-Wireless-Carplay-Portable-Navigation/dp/B0CDWF6Q9J']]],
+ ['Dash cam, later','70mai A810 Lite, front + rear',90,'about $90',S('No','Yes, 4K front and 1080p rear','Records behind only','Sticks on the windshield, plugs into 12 V'),['Cheapest good front-and-rear dash cam'],['No CarPlay'],'<b>Later.</b> For when I want a dash cam.',[['Amazon',az('70mai A810 Lite front and rear')]]],
+ ['Wait','Wait for the car',0,'$0',S('—','—','—','—'),['Nothing bought until the car is here and checked'],[],'<b>Sensible</b> until the car is mine.',[]]
+ ]});
+}
+
+/* ---- Garden cart (RJ 12-09: "metal wagon/cart thing with 4 wheels i can put stuff in and drag around") ---- */
+{
+const K=['Holds','Bed','Sides','Tires'];
+const S=(a,b,c,d)=>({[K[0]]:a,[K[1]]:b,[K[2]]:c,[K[3]]:d});
+gifts.splice(gifts.length-1,0,
+{id:'cart',cat:'Yard',day:'x',name:'Metal garden cart',short:'Cart',
+ why:'A metal wagon with 4 wheels that I can load up and drag around the yard: soil, tools, plants, firewood. The cheapest one that works is fine, and used is best.',
+ facts:[['Used first','Look on Facebook Marketplace or Craigslist nearby. Metal carts last for years, so used ones are fine.'],['Check a used one','Wheels roll and hold air, no rust holes in the floor, handle not bent.'],['Tip','Mesh floors can sag under heavy loads. A cut piece of plywood in the bottom fixes it.']],
+ keys:K,
+ opts:[
+ ['Used','Any used metal garden cart',40,'$30–60 used',S('Depends on the cart','Depends on the cart','Check','Check they roll and hold air'),['Cheapest by far','Used is what I asked for'],['Price is my guess; check local listings','Needs a look before buying'],'<b>Yes.</b> First choice.',[['Marketplace','https://www.facebook.com/marketplace/search/?query=metal%20garden%20cart'],['eBay used',`https://www.ebay.com/sch/i.html?_nkw=metal+garden+cart+wagon&LH_ItemCondition=3000&LH_PrefLoc=1`]],1],
+ ['Cheapest new','Harbor Freight 1000 lb mesh wagon',80,'$80–90',S('1,000 lb','Steel mesh','Lift off','Air-filled'),['Cheapest new metal wagon found','Often $80 with a store coupon'],['Check the store for today\'s price'],'<b>Yes,</b> if no good used one turns up.',[['Harbor Freight','https://www.harborfreight.com/mesh-deck-steel-wagon-60359.html']]],
+ ['New, well-known','Gorilla Carts 800 lb steel cart',130,'about $130',S('800 lb','4 cu ft steel mesh','Lift off','Air-filled'),['Well-known brand','Sides come off for long things'],['About $50 more than Harbor Freight'],'<b>No,</b> the cheaper ones do the job.',[['Walmart','https://www.walmart.com/ip/50753951']]]
+ ]});
+}
+
+/* ---- RJ 2026-12-11 changes to the first gifts (index.original.html stays untouched; these replace its data here) ---- */
+{
+/* "Something fun": RJ "Just get rid of something fun entirely." */
+const fi=gifts.findIndex(g=>g.id==='fun');if(fi>=0)gifts.splice(fi,1);
+
+/* Second monitor: RJ's screen is an Asus TUF VG27WQ1B (27", 1440p, 165 Hz, curved VA), from his photos of its label. */
+const mon=gifts.find(g=>g.id==='mon');
+mon.why='One screen is cramped for Studio, AI tools and Discord at once. My screen is an Asus TUF VG27WQ1B: 27", 1440p, curved. The best second screen is one that matches it.';
+mon.facts=[['My screen','Asus TUF VG27WQ1B, 27" 2560×1440, 165 Hz, curved'],['Connects','DisplayPort or HDMI to my GPU']];
+mon.keys=['Size / resolution','Refresh rate','Curved?','Matches mine'];
+mon.opts=[
+ ['Best match','Asus TUF VG27WQ3B',170,'$162–195',{'Size / resolution':'27" 1440p','Refresh rate':'180 Hz','Curved?':'Yes','Matches mine':'Newer version of my exact screen'},['Looks the same as mine side by side','Same brand, size and curve'],['Costs about $40 more than a flat KTC'],'<b>Yes.</b> The twin of my screen.',[['Newegg','https://www.newegg.com/p/24-281-353'],['Best Buy','https://www.bestbuy.com/product/asus-27-tuf-gaming-1440p-curved-hdr-gaming-monitor-vg27wq3b-black/JJGGLQQGP4']],1],
+ ['Other curved','Dell S2722DGM',220,'$200–250',{'Size / resolution':'27" 1440p','Refresh rate':'165 Hz','Curved?':'Yes','Matches mine':'Same kind of screen, other brand'},['Same size, curve and speed as mine'],['Costs more than the Asus twin'],'<b>No.</b> The Asus matches better for less.',[['Dell','https://www.dell.com/en-us/search/S2722DGM']]],
+ ['Cheapest','KTC H27D9',129,'$129 at Best Buy',{'Size / resolution':'27" 1440p','Refresh rate':'100–120 Hz','Curved?':'No, flat','Matches mine':'Size only'},['Cheapest 27" 1440p'],['Flat next to my curved one','Lesser-known brand'],'<b>Okay</b> if money is tight.',[['Best Buy','https://www.bestbuy.com/site/searchpage.jsp?st=KTC+H27D9']]]
+];
+mon.check='My exact model (VG27WQ1B) is no longer sold new. A <a href="https://www.ebay.com/sch/i.html?_nkw=asus+vg27wq1b&LH_ItemCondition=3000&LH_PrefLoc=1" target="_blank" rel="noopener">used one on eBay</a> is only worth it if it costs less than the new VG27WQ3B.';
+
+/* Power: RJ "I don't want one that doesn't have a battery, and this isn't even necessarily needed." */
+const ups=gifts.find(g=>g.id==='ups');
+ups.name='Battery backup';ups.short='Backup';
+ups.why='Keeps the PC running for a few minutes when the power cuts, so nothing is lost, and blocks power spikes. Not really needed: only if it fits.';
+ups.facts=[['Only with a battery','A plain surge protector is not wanted.'],['Size','Pure sine wave, about 1000 W or more, so it can carry this PC.']];
+ups.keys=['Keeps PC on','Pure sine wave','Power','Upkeep'];
+ups.opts=[
+ ['Not needed','Not needed',0,'$0',{'Keeps PC on':'—','Pure sine wave':'—','Power':'—','Upkeep':'—'},['Nothing to buy'],[],'<b>Default.</b> Fine to skip.',[]],
+ ['Cheapest','CyberPower CP1500PFCLCD (used)',100,'$65–130 used',{'Keeps PC on':'A few minutes','Pure sine wave':'Yes','Power':'900–1000 W','Upkeep':'New battery every 3–5 yrs (~$90)'},['Cheapest real battery backup','Right size for this PC'],['A used battery may need replacing soon'],'<b>Yes,</b> if one is wanted.',[['eBay used','https://www.ebay.com/sch/i.html?_nkw=CP1500PFCLCD&LH_ItemCondition=3000&LH_PrefLoc=1'],['Battery','https://www.newegg.com/cyberpower-rb1280x2b-battery/p/04E-00BT-00091']],1],
+ ['New','CyberPower CP1500PFCLCD (new)',230,'$220–240',{'Keeps PC on':'A few minutes','Pure sine wave':'Yes','Power':'900–1000 W','Upkeep':'New battery every 3–5 yrs (~$90)'},['New battery, full warranty'],['More than twice the used price'],'<b>Maybe.</b> Only to avoid used.',[['Walmart','https://www.walmart.com/ip/1413035635'],['Newegg','https://www.newegg.com/cyberpower-149900/p/2VH-00DH-00024']]]
+];
+ups.start=0;
+}
+/* Small things: an optional tick list. Made 2026-12-10 from research-a/b/c.json (prices copied as found; they change). */
+const small=[
+{"id": "smart-plugs-with-power", "cat": "Desk and PC", "name": "Smart plugs I switch from my phone", "product": "TP-Link Kasa Smart Plug Mini EP25 (4-pack, EP25P4)", "why": "Plug anything in, then turn its power on or off from my phone like a light switch. Uses Wi-Fi, so it works from anywhere in the house. Also shows how much power it uses.", "price": 38, "range": "$30-50", "q": "Kasa EP25P4 smart plug energy monitoring 4 pack"},
+{"id": "bluetooth-trackers", "cat": "Find and fix", "name": "Bluetooth trackers", "product": "UGREEN FineTrack Mini 2, 4-pack (works in Apple Find My)", "why": "Find my keys and bags with my iPhone, like AirTags, for about half the price. Reviewers rated them well.", "price": 46, "range": "$35-50", "q": "UGREEN FineTrack Mini 2 4 pack Find My"},
+{"id": "pick-myself-200", "cat": "I pick myself", "name": "$200 to pick things myself", "product": "Money or a gift card. I look for my own room, yard and car things.", "why": "For organizing my room, garden tools and car bits. I would rather choose those myself.", "price": 200, "range": "$200", "q": "Amazon gift card"},
+];
+
+const CAP=1000,KEY='rj-gifts-v4',DKEY='rj-gifts-dir';
+const DIRS=[['a','A','Builder'],['b','B','One list'],['c','C','Shelf + list'],['d','D','A on PC, B on phone']];
+const segC=['#f2c14e','#5fd4a0','#7fb1ff','#ff9f8a','#c9a6ff','#b9c0bc','#9be07a','#6fd3e0','#e58fc4','#d9a066'];
+/* groups (RJ 12-10 "organize, sort"): the first gifts get theirs here, later ones carry a cat field. The list follows this order. */
+const GROUPS=['PC upgrades','Make things','Car','Yard','Anything else'];
+const GMAP={cpu:'PC upgrades',cool:'PC upgrades',ssd:'PC upgrades',mon:'PC upgrades',mic:'PC upgrades',ups:'PC upgrades',printer:'Make things',car:'Car',cart:'Yard',fun:'Anything else'};
+gifts.forEach(g=>{g.cat=g.cat||GMAP[g.id];if(!GROUPS.includes(g.cat))g.cat='Anything else'});
+gifts.sort((a,b)=>GROUPS.indexOf(a.cat)-GROUPS.indexOf(b.cat)); // stable: keeps the order inside a group
+/* small things: an optional tick list (small-things.js; the page works without it) */
+const SM=typeof small==='undefined'?[]:small.filter(t=>t&&t.id&&typeof t.price==='number');
+const SMCATS=['Cables and power','Desk and PC','Find and fix','Car bits','Yard tools','My room'];
+SM.forEach(t=>{if(!SMCATS.includes(t.cat))SMCATS.push(t.cat||'Other')});
+const def=()=>Object.fromEntries(gifts.map(g=>[g.id,g.start??Math.max(0,g.opts.findIndex(o=>o[9]))]));
+let st={pick:def(),cur:'cpu',view:'cards',open:true,small:[]};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.pick){gifts.forEach(g=>{if(Number.isInteger(s.pick[g.id])&&g.opts[s.pick[g.id]])st.pick[g.id]=s.pick[g.id]});if(gifts.some(g=>g.id===s.cur))st.cur=s.cur;if(s.view==='table')st.view='table'}if(s&&Array.isArray(s.small))st.small=s.small.filter(id=>SM.some(t=>t.id===id))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({pick:st.pick,cur:st.cur,view:st.view,small:st.small}))}catch(e){}};
+const smallSum=(list=SM)=>list.reduce((a,t)=>a+(st.small.includes(t.id)?t.price:0),0);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+const root=document.documentElement;
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const narrow=matchMedia('(max-width:1000px)');
+const money=n=>'$'+n.toLocaleString('en-US');
+const today=new Date();today.setHours(0,0,0,0);
+const days=(m,d)=>{let t=new Date(today.getFullYear(),m,d);if(t<today)t=new Date(today.getFullYear()+1,m,d);return Math.round((t-today)/864e5)};
+const dl=n=>n===0?'today':n===1?'1 day':n+' days';
+$('when').innerHTML=`<span class="chip"><b>${dl(days(11,18))}</b> to my birthday · Dec 18</span><span class="chip"><b>${dl(days(11,25))}</b> to Christmas</span>`;
+const gift=id=>gifts.find(g=>g.id===id);
+const chosen=g=>g.opts[st.pick[g.id]];
+const total=()=>gifts.reduce((a,g)=>a+chosen(g)[2],0)+smallSum();
+const PLUS='<svg viewBox="0 0 12 12" role="img" aria-label="Pro"><path d="M6 1.5v9M1.5 6h9" stroke="#5fd4a0" stroke-width="2" stroke-linecap="round"/></svg>';
+const MINUS='<svg viewBox="0 0 12 12" role="img" aria-label="Con"><path d="M1.5 6h9" stroke="#ff8a9a" stroke-width="2" stroke-linecap="round"/></svg>';
+const CHEV='<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const vclass=v=>{const w=(v.match(/<b>([^<]*)/)||[,''])[1].toLowerCase();return /^(yes|best|default)/.test(w)?'v-good':/^no/.test(w)?'v-bad':'v-mid'};
+const TAP=matchMedia('(hover:none)').matches?'tap':'click';
+const NEW=' target="_blank" rel="noopener"';
+
+/* ---- layout direction ---- */
+let pref='d',dir='a';
+
+const strip=()=>dir==='c'||(dir==='a'&&narrow.matches);
+function frame(){dir=pref==='d'?(narrow.matches?'b':'a'):pref;root.dataset.dir=dir;root.toggleAttribute('data-strip',strip())}
+/* layout b on a phone starts closed, so the whole list with prices and buy links fits on one screen */
+const startOpen=()=>!(dir==='b'&&narrow.matches);
+frame();st.open=startOpen();
+
+/* ---- build once: gift rows (list + shopping list), budget bar, legend ---- */
+/* one list: no gift is tied to the birthday or to Christmas (RJ 12-09), Dad chooses what and when */
+gifts.forEach(g=>g.facts.forEach(f=>f[1]=f[1].replace(' (birthday)','')));
+/* every option that can be bought gets a "Photos" link to real pictures of it (RJ 12-09) */
+gifts.forEach(g=>g.opts.forEach(o=>{if(o[8].length&&!o[8].some(l=>l[0]==='Photos'))o[8].push(['Photos','https://www.bing.com/images/search?q='+encodeURIComponent(o[1])])}));
+const rowsHTML=()=>[0].map(()=>gifts.map((g,i)=>(i&&gifts[i-1].cat===g.cat?'':`<div class="ih" role="heading" aria-level="3" data-grp="${g.cat}"><span>${g.cat}</span><b></b></div>`)+`<div class="srow" data-row="${g.id}"><button type="button" class="slot press" data-g="${g.id}"><span class="ic" aria-hidden="true">${art[g.id]}</span><span><span class="sn"><span class="full">${g.name}</span><span class="abbr">${g.short}</span></span><span class="sp"></span></span><span class="sv"></span>${CHEV}</button><a class="buy"${NEW}></a></div>`).join('')).join('');
+$('inv').innerHTML=`<div class="mini" data-t="box"><span><i class="lb">Total</i><b data-t="tot"></b></span><em data-t="left"></em></div>`+rowsHTML()+'<p class="hint">Keys, with a gift selected: ↑ ↓ gift · → its options · Enter choose · Esc back</p>';
+$('rcpt').innerHTML=`<h3>Shopping list</h3>`+rowsHTML()+`<div class="rt" data-t="box"><span><i class="lb">Total</i><b data-t="tot"></b></span><em data-t="left"></em></div>`;
+const SMC='#e8e26a'; // its own colour, never the same as a gift's
+$('bar').innerHTML=gifts.map((g,i)=>`<i data-g="${g.id}" style="background:${segC[i%segC.length]}" title="${g.name}"></i>`).join('')+(SM.length?`<i data-smgo style="background:${SMC}" title="Small things"></i>`:'')+'<s></s>';
+$('keys').innerHTML=gifts.map((g,i)=>`<button type="button" class="press" data-g="${g.id}"><i class="sw" style="background:${segC[i%segC.length]}"></i>${g.short} <b></b></button>`).join('')+(SM.length?`<button type="button" class="press" data-smgo><i class="sw" style="background:${SMC}"></i>Small things <b></b></button>`:'');
+/* small things: one block per category, one tick row per thing */
+if(SM.length){
+  const PH='https://www.bing.com/images/search?q=';
+  $('smbody').innerHTML=SMCATS.filter(c=>SM.some(t=>t.cat===c)).map(c=>`<div class="smcat" data-smcat="${esc(c)}"><div class="smhd"><h3>${esc(c)}</h3><span></span></div><div class="smgrid">${SM.filter(t=>t.cat===c).map(t=>`<div class="smi" data-smi="${esc(t.id)}"><label><input type="checkbox" data-sm="${esc(t.id)}"><span><span class="smn">${esc(t.name)}</span><span class="smp">${esc(t.product)}</span>${t.why?`<span class="smw">${esc(t.why)}</span>`:''}</span><span class="smr">${money(t.price)}${t.range?`<small>${esc(t.range)}</small>`:''}</span></label><div class="sml"><a href="${esc(az(t.q||t.product||t.name))}"${NEW} aria-label="Shop: ${esc(t.name)} (opens in a new tab)">Shop ↗</a><a href="${esc(PH+encodeURIComponent(t.product||t.name))}"${NEW} aria-label="Photos: ${esc(t.product||t.name)} (opens in a new tab)">Photos ↗</a></div></div>`).join('')}</div></div>`).join('');
+  $('smalls').hidden=false;
+}
+function syncSmall(){
+  document.querySelectorAll('#smbody [data-sm]').forEach(b=>{const on=st.small.includes(b.dataset.sm);b.checked=on;b.closest('.smi').classList.toggle('on',on)});
+  document.querySelectorAll('#smbody [data-smcat]').forEach(c=>{const list=SM.filter(t=>t.cat===c.dataset.smcat),n=list.filter(t=>st.small.includes(t.id)).length;
+    c.querySelector('.smhd span').innerHTML=n?`${n} ticked · <b>${money(smallSum(list))}</b>`:'None ticked'});
+}
+document.querySelectorAll('.dad a').forEach(a=>{a.target='_blank';a.rel='noopener'});
+
+/* ---- sync: change only what differs, never rebuild (nothing jumps, focus stays put) ---- */
+function syncRows(){
+  gifts.forEach(g=>{const o=chosen(g),here=g.id===st.cur&&(dir!=='b'||st.open);
+    document.querySelectorAll(`[data-row="${g.id}"]`).forEach(r=>{const b=r.firstElementChild,a=r.lastElementChild;
+      r.classList.toggle('on',here);b.classList.toggle('skip',!o[2]);
+      if(r.closest('#inv')){if(dir==='b'){b.setAttribute('aria-expanded',here);b.removeAttribute('aria-current')}else{b.setAttribute('aria-current',here);b.removeAttribute('aria-expanded')}}
+      r.querySelector('.sp').textContent=o[2]?o[1]:(g.start!=null?o[1]:'Skipping');
+      r.querySelector('.sv').textContent=o[2]?money(o[2]):'—';
+      if(o[8][0]){a.href=o[8][0][1];a.textContent=o[8][0][0]+' ↗';a.setAttribute('aria-label',`${o[8][0][0]}: ${o[1]} (opens in a new tab)`);a.hidden=false}else{a.hidden=true;a.removeAttribute('href')}
+    });
+    document.querySelectorAll(`#bar [data-g="${g.id}"],#keys [data-g="${g.id}"]`).forEach(e=>e.classList.toggle('cur',g.id===st.cur));
+  });
+}
+let shown=null,raf=0;
+/* the legend keeps room for every gift, so the header never changes height when one drops to $0 */
+function reserve(){const k=$('keys'),bs=[...k.children],was=bs.map(b=>b.hidden);bs.forEach(b=>b.hidden=false);k.style.minHeight='';k.style.minHeight=k.offsetHeight+'px';bs.forEach((b,i)=>b.hidden=was[i])}
+function totals(){
+  /* a wish list, not a cart (RJ 12-09): no limit, nothing is ever "over" */
+  const T=total(),sc=Math.max(1,T),over=false;
+  const n=$('totn');cancelAnimationFrame(raf);
+  if(shown===null||calm.matches||shown===T){n.textContent=money(T);shown=T}
+  else{const from=shown,t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/280),e=1-Math.pow(1-k,3);shown=Math.round(from+(T-from)*e);n.textContent=money(shown);if(k<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
+  const left='Wish list: pick any';
+  document.querySelectorAll('[data-t="left"]').forEach(e=>e.textContent=left);
+  document.querySelectorAll('[data-t="tot"]').forEach(e=>e.textContent=money(T));
+  document.querySelectorAll('[data-t="box"]').forEach(e=>e.classList.toggle('over',over));
+  $('load').classList.toggle('over',over);
+  gifts.forEach(g=>{const p=chosen(g)[2];
+    $('bar').querySelector(`[data-g="${g.id}"]`).style.width=p/sc*100+'%';
+    const k=$('keys').querySelector(`[data-g="${g.id}"]`);k.classList.toggle('zero',!p);k.lastElementChild.textContent=money(p)});
+  if(SM.length){const p=smallSum();$('bar').querySelector('[data-smgo]').style.width=p/sc*100+'%';
+    const k=$('keys').querySelector('[data-smgo]');k.classList.toggle('zero',!p);k.lastElementChild.textContent=money(p)}
+  document.querySelectorAll('.ih[data-grp]').forEach(h=>h.lastElementChild.textContent=money(gifts.filter(g=>g.cat===h.dataset.grp).reduce((a,g)=>a+chosen(g)[2],0)));
+  const tick=$('bar').lastElementChild;tick.style.left=CAP/sc*100+'%';tick.classList.toggle('show',over);
+  const d=def(),same=gifts.every(g=>st.pick[g.id]===d[g.id])&&!st.small.length,r=$('reset');
+  r.textContent=undo?'Undo reset':'Reset to my picks';r.hidden=!undo&&same;
+}
+
+/* ---- pane: rebuilt only when the gift or the view changes ---- */
+const delta=(g,i)=>{const d=g.opts[i][2]-chosen(g)[2];return d===0?'same price':(d>0?'+':'−')+money(Math.abs(d))};
+const plabel=(g,i,short)=>i===st.pick[g.id]?(short?'✓ Chosen':'✓ On my list'):`Choose <span class="dl">${delta(g,i)}</span>`;
+function cards(g){
+  return `<div class="opts">${g.opts.map((o,i)=>{const on=i===st.pick[g.id];return `<article class="oc${on?' on':''}" data-pick="${i}">
+  <div class="ohead"><div><div class="otier">${o[0]}${o[9]?'<span class="mypick">★ My pick</span>':''}</div><div class="oname">${o[1]}</div></div><div class="oprice">${o[2]?money(o[2]):'$0'}<small>${o[3]}</small></div></div>
+  <div class="verdict ${vclass(o[7])}">${o[7]}</div>
+  <dl class="specs">${g.keys.map(k=>`<dt>${k}</dt><dd>${o[4][k]||'—'}</dd>`).join('')}</dl>
+  <ul class="pc">${o[5].slice(0,2).map(p=>`<li>${PLUS}${p}</li>`).join('')}${o[6].slice(0,2).map(c=>`<li>${MINUS}${c}</li>`).join('')}</ul>
+  <div class="olinks">${o[8].map(l=>`<a href="${l[1]}"${NEW}>${l[0]} <span aria-hidden="true">↗</span><span class="sr"> (new tab)</span></a>`).join('')}</div>
+  <button type="button" class="pick press" data-btn="${i}" aria-pressed="${on}">${plabel(g,i)}</button></article>`}).join('')}</div>`;
+}
+function table(g){
+  const c=i=>` data-col="${i}"${i===st.pick[g.id]?' class="on"':''}`;
+  const row=(lab,f)=>`<tr><th scope="row">${lab}</th>${g.opts.map((o,i)=>`<td${c(i)}>${f(o,i)}</td>`).join('')}</tr>`;
+  return `<div class="tw" tabindex="0" role="region" aria-label="Compare table, scrolls sideways"><table class="cmp"><thead><tr><td></td>${g.opts.map((o,i)=>`<th scope="col"${c(i)}>${o[1]}${o[9]?' <span class="mypick">★</span>':''}</th>`).join('')}</tr></thead><tbody>
+  ${row('Price',o=>`<b>${o[2]?money(o[2]):'$0'}</b><br><span class="dim">${o[3]}</span>`)}
+  ${g.keys.map(k=>row(k,o=>o[4][k]||'—')).join('')}
+  ${row('Best thing',o=>o[5][0]||'—')}
+  ${row('Biggest catch',o=>o[6][0]||'—')}
+  ${row('Worth it?',o=>`<span class="vt ${vclass(o[7])}">${o[7]}</span>`)}
+  ${row('Links',o=>o[8].map(l=>`<a href="${l[1]}"${NEW}>${l[0]}<span class="sr"> (new tab)</span></a>`).join('<br>')||'—')}
+  ${row('',(o,i)=>`<button type="button" class="pick press" data-btn="${i}" data-short="1" aria-pressed="${i===st.pick[g.id]}">${plabel(g,i,1)}</button>`)}
+  </tbody></table></div>`;
+}
+function pane(anim){
+  const g=gift(st.cur),p=$('pane');
+  p.innerHTML=`<div class="fade"><div class="ptop"><div class="plinth" data-art="${g.id}" aria-hidden="true">${art[g.id]}</div><div>
+  <h2>${g.name}</h2><p class="pwhy">${g.why}</p>
+  ${g.facts.length?`<div class="facts">${g.facts.map(f=>`<span class="fact"><b>${f[0]}</b>${f[1]}</span>`).join('')}</div>`:''}
+  ${g.check?`<div class="warn">${g.check}</div>`:''}</div></div>
+  <div class="pbar"><h3>${g.opts.length} option${g.opts.length>1?'s':''} · ${TAP} one to choose it</h3><div class="seg" role="group" aria-label="View"><button type="button" data-view="cards" aria-pressed="${st.view==='cards'}">Cards</button><button type="button" data-view="table" aria-pressed="${st.view==='table'}">Compare</button></div></div>
+  <div id="body">${st.view==='table'?table(g):cards(g)}</div></div>`;
+  p.classList.remove('swap');if(anim&&!calm.matches){void p.offsetWidth;p.classList.add('swap')}
+}
+function syncPick(){
+  const g=gift(st.cur),k=st.pick[g.id];
+  $('pane').querySelectorAll('[data-pick],[data-col]').forEach(e=>e.classList.toggle('on',+(e.dataset.pick??e.dataset.col)===k));
+  $('pane').querySelectorAll('[data-btn]').forEach(b=>{const i=+b.dataset.btn;b.setAttribute('aria-pressed',i===k);b.innerHTML=plabel(g,i,b.dataset.short)});
+}
+/* where the pane lives: inside the list (b, under its row) or beside it (a, c) */
+function place(){
+  const p=$('pane');
+  if(dir==='b'){p.hidden=!st.open;$('inv').querySelector(`[data-row="${st.cur}"]`).after(p)}
+  else{p.hidden=false;if(p.parentNode!==$('app'))$('inv').after(p)}
+}
+function centre(now){ // keep the active chip in view when the list is a strip
+  if(!strip())return;const v=$('inv'),r=v.querySelector(`[data-row="${st.cur}"]`);
+  v.scrollTo({left:r.offsetLeft-(v.clientWidth-r.offsetWidth)/2,behavior:now||calm.matches?'auto':'smooth'});
+}
+function go(id,{row=true,anim=true}={}){
+  if(dir==='b'){
+    const r=$('inv').querySelector(`[data-row="${id}"]`),y=r.getBoundingClientRect().top,was=st.cur;
+    if(id===st.cur)st.open=row?!st.open:true;else{st.cur=id;st.open=true}
+    save();syncRows();if(st.cur!==was)pane(anim);place();
+    scrollBy(0,r.getBoundingClientRect().top-y);            // the row you pressed stays exactly where it was
+    const t=r.getBoundingClientRect().top,m=$('inv').firstElementChild.offsetHeight+16;if(!row||t<m||t>innerHeight*.6)scrollBy({top:t-m,behavior:t<m||calm.matches?'auto':'smooth'}); // a row opened low on the screen glides up so its options show
+    return;
+  }
+  if(id===st.cur)return;
+  st.cur=id;save();syncRows();pane(anim);place();centre();
+  const off=strip()?$('inv').offsetHeight+10:12,t=$('pane').getBoundingClientRect().top;
+  if(t<off)scrollBy(0,t-off);                                 // deep in a long list: bring the new gift's top into view
+}
+function choose(i){
+  const g=gift(st.cur);if(i===st.pick[g.id])return;
+  undo=null;st.pick[g.id]=i;save();syncRows();syncPick();totals();
+  const T=total();$('say').textContent=`${g.name}: ${g.opts[i][1]}. Total ${money(T)}.`;
+}
+function setView(v){if(v===st.view)return;st.view=v;save();const g=gift(st.cur);$('body').innerHTML=v==='table'?table(g):cards(g);$('pane').querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===v))}
+function setDir(d){
+  pref=d;try{localStorage.setItem(DKEY,d)}catch(e){}
+  frame();st.open=startOpen();syncRows();place();centre(true);
+}
+
+/* ---- events ---- */
+document.addEventListener('click',e=>{
+  const d=e.target.closest('[data-dir-go]');if(d){setDir(d.dataset.dirGo);return}
+  if(e.target.closest('a'))return;
+  if(e.target.closest('[data-smgo]')){$('smalls').scrollIntoView({behavior:calm.matches?'auto':'smooth',block:'start'});return}
+  const v=e.target.closest('[data-view]');if(v){setView(v.dataset.view);return}
+  const b=e.target.closest('[data-btn]');if(b){choose(+b.dataset.btn);return}
+  const p=e.target.closest('.oc[data-pick]');if(p){if(!String(getSelection()))choose(+p.dataset.pick);return}
+  const g=e.target.closest('[data-g]');if(g)go(g.dataset.g,{row:!!g.closest('#inv')});
+});
+/* keys act only while a gift or a Choose button has focus, so arrows still scroll the page everywhere else */
+addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  const k=e.key,el=document.activeElement,inList=el.closest('#inv [data-g]'),onPick=el.closest('#pane [data-btn]');
+  if(!inList&&!onPick)return;
+  const bs=$('pane').hidden?[]:[...$('pane').querySelectorAll('[data-btn]')];
+  if(inList&&(k==='ArrowDown'||k==='ArrowUp')){
+    e.preventDefault();const i=gifts.findIndex(g=>g.id===inList.dataset.g),n=gifts[(i+(k==='ArrowDown'?1:-1)+gifts.length)%gifts.length];
+    if(dir!=='b'||n.id!==st.cur||!st.open)go(n.id,{anim:false});$('inv').querySelector(`[data-g="${n.id}"]`).focus({preventScroll:true});return;
+  }
+  if(inList&&k==='ArrowRight'&&bs.length&&inList.dataset.g===st.cur){e.preventDefault();bs[st.pick[st.cur]].focus();return}
+  if(onPick&&k==='Escape'){$('inv').querySelector(`[data-g="${st.cur}"]`).focus();return}
+  if(onPick&&(k==='ArrowLeft'||k==='ArrowRight')){
+    const i=(bs.indexOf(onPick)+(k==='ArrowRight'?1:-1)+bs.length)%bs.length;
+    e.preventDefault();bs[i].focus();bs[i].scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+});
+narrow.addEventListener('change',()=>{const was=dir;frame();if(dir!==was){st.open=startOpen();syncRows();place()}centre()});
+let undo=null,ut=0,ct=0;
+$('reset').addEventListener('click',()=>{
+  clearTimeout(ut);
+  if(undo){st.pick=undo.pick;st.small=undo.small;undo=null}else{undo={pick:{...st.pick},small:[...st.small]};st.pick=def();st.small=[];ut=setTimeout(()=>{undo=null;totals()},8000)}
+  save();syncRows();syncPick();syncSmall();totals();
+});
+$('smbody').addEventListener('change',e=>{
+  const b=e.target.closest('[data-sm]');if(!b)return;const id=b.dataset.sm;
+  undo=null;st.small=st.small.filter(x=>x!==id);if(b.checked)st.small.push(id);
+  save();syncSmall();totals();
+  const t=SM.find(x=>x.id===id);$('say').textContent=`${t.name} ${b.checked?'ticked':'unticked'}. Total ${money(total())}.`;
+});
+$('copy').addEventListener('click',async()=>{
+  const line=g=>{const o=chosen(g);return o[2]?`- ${g.name}: ${o[1]}, about ${money(o[2])}${o[8][0]?`\n  ${o[8][0][1]}`:''}`:null};
+  const T=total();
+  const smt=SM.filter(t=>st.small.includes(t.id)).map(t=>`- ${t.name}: ${t.product}, about ${money(t.price)}\n  ${az(t.q||t.product||t.name)}`).join('\n');
+  const txt=[`RJ's gift list (about ${money(T)} total)`,gifts.map(line).filter(Boolean).join('\n'),smt&&`SMALL THINGS\n${smt}`].filter(Boolean).join('\n\n');
+  const b=$('copy');b.style.minWidth=b.offsetWidth+'px';      // the button keeps its size while the words change
+  try{await navigator.clipboard.writeText(txt);b.textContent='Copied ✓'}catch(err){b.textContent='Copy blocked here'}
+  clearTimeout(ct);ct=setTimeout(()=>b.textContent='Copy list for Dad',1800);
+});
+
+syncRows();pane(false);place();syncSmall();totals();centre(true);
+reserve();addEventListener('resize',reserve);
+document.fonts&&document.fonts.ready.then(()=>{reserve();centre(true)});
+addEventListener('touchstart',()=>{},{passive:true}); // lets iPhone Safari show the press states
+}
+</script>
+</body>
+</html>
+
