@@ -192,6 +192,7 @@ button{font:inherit;cursor:pointer;color:inherit;-webkit-tap-highlight-color:tra
 [data-art=cpu] text,[data-row=cpu] .ic text{font-size:8.6px}
 .pday{font-size:12.5px;font-weight:700;color:var(--berry);margin-bottom:6px}
 .ptop h2{font-size:clamp(24px,2.2vw,32px)}
+.said{margin:8px 0 0;max-width:72ch;color:var(--mute);font-style:italic;font-size:14px}
 .pwhy{margin:8px 0 0;max-width:72ch;color:var(--soft)}
 .facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .fact{font-size:13px;padding:5px 10px;border-radius:8px;background:var(--raise);border:1px solid var(--line)}
@@ -298,13 +299,14 @@ table.cmp{border-collapse:separate;border-spacing:0;width:100%;min-width:680px;f
   <div class="shell">
     <div>
       <h1>RJ's birthday &amp; Christmas wish list</h1>
+      <p class="said">“I want to spend more money on just stuff I can actually utilize rather than just filler presents.” — RJ</p>
       <div class="when" id="when"></div>
     </div>
     <div class="load" id="load">
       <div class="lrow"><div class="tot"><span id="totn">$0</span><span class="of">if every pick was bought</span></div><div class="left" data-t="left"></div></div>
       <div class="bar" id="bar"></div>
       <div class="keys" id="keys"></div>
-      <div class="lacts"><button class="btn main press" id="copy" type="button">Copy list for Dad</button><button class="btn press" id="reset" type="button">Reset to my picks</button></div>
+      <div class="lacts"><button class="btn main press" id="copy" type="button">Copy list for Dad</button><button class="btn press" id="share" type="button">Copy link with my picks</button><button class="btn press" id="reset" type="button">Reset to my picks</button></div>
     </div>
   </div>
 </header>
@@ -331,7 +333,7 @@ table.cmp{border-collapse:separate;border-spacing:0;width:100%;min-width:680px;f
       <div class="tip"><b>Look at open-box first</b><p>On Amazon, check <a href="https://www.amazon.com/Warehouse-Deals/b?ie=UTF8&node=10158976011">Amazon Resale</a> (inspected returns, still covered). Best Buy has Open-Box for the monitor.</p></div>
       <div class="tip"><b>Get cash back</b><p>Start from <a href="https://www.rakuten.com">Rakuten</a> before buying at Newegg, Best Buy or eBay. A few percent back, free.</p></div>
     </div>
-    <div class="foot">For a Dell Precision 5820 (Xeon W-2223, PCIe 3.0, 950 W). Prices are what these sold for around Dec 9, 2026, and change daily: check the link before buying.</div>
+    <div class="foot">For a Dell Precision 5820 (Xeon W-2223, PCIe 3.0, 950 W). Prices and stock were checked on Dec 11, 2026, and change daily: check the link before buying.</div>
   </div>
 </section>
 
@@ -527,6 +529,69 @@ ups.opts=[
 ];
 ups.start=0;
 }
+/* RJ 12-11: links and stock rechecked. Noctua stopped making the cooler; the old SSD deal sold out. */
+{
+const G=id=>gifts.find(g=>g.id===id);
+const cool=G('cool');
+cool.opts[1]=['Best match','Noctua NH-U9DX i4',75,'$65–90 while it lasts',{'What it is':'Tower cooler for Xeon','Fans':'2 × 92 mm','Noise':'Very quiet (about 18 dB)','Paste included':'Yes (NT-H1)'},['Made for this socket, easy fit','Very quiet, 6-year warranty'],['Noctua stopped making it, so stock is running out','Newegg now only has resellers at $145+, skip those'],'<b>Yes,</b> if one is found for $90 or less.',[['Amazon','https://www.amazon.com/dp/B00E1JGFA0'],['eBay (US)','https://www.ebay.com/sch/i.html?_nkw=noctua+nh-u9dx+i4&LH_PrefLoc=1'],['Photos','https://noctua.at/en/nh-u9dx-i4']],1];
+cool.check='Checked Dec 11: Noctua has discontinued this cooler. Newegg and Quiet PC are sold out; Amazon and eBay are where it\'s left. Don\'t pay more than about $90.';
+const ssd=G('ssd');
+ssd.why='My AI models load from a 90 MB/s hard drive. An SSD loads a 40 GB model in seconds instead of about 7 minutes. My slots are PCIe 3.0, so even a fast drive tops out around 3,500 MB/s here.';
+ssd.opts=[
+ ['Best value','Crucial P310 2TB (open box)',248,'$247.99 open box at Newegg',{'Interface':'PCIe 4.0','Rated read speed':'7,100 MB/s','Speed in my PC':'~3,500 MB/s (my PC\'s max)','Warranty':'Open box, see listing'},['Fastest drive here in my PC','Sold and shipped by Newegg'],['Open box: a return that Newegg checked'],'<b>Yes.</b> Most speed for the money.',[['Newegg','https://www.newegg.com/crucial-2tb-p310-nvme/p/N82E16820156454R']],1],
+ ['Cheapest new','Team Group MP33 2TB',250,'$249.99 at Newegg',{'Interface':'PCIe 3.0','Rated read speed':'1,800 MB/s','Speed in my PC':'~1,800 MB/s','Warranty':'5 years'},['Cheapest new 2 TB in stock','5-year warranty'],['About half the speed of the Crucial'],'<b>Okay.</b> Still about 20× faster than my D: drive.',[['Newegg','https://www.newegg.com/team-group-2tb-mp33-nvme-1-3/p/N82E16820331431']]],
+ ['New','Patriot P300 2TB',255,'$254.99 at Newegg',{'Interface':'PCIe 3.0','Rated read speed':'2,100 MB/s','Speed in my PC':'~2,100 MB/s','Warranty':'5 years'},['A bit faster than the Team Group','5-year warranty'],['Slower than the Crucial for about the same price'],'<b>Okay.</b>',[['Newegg','https://www.newegg.com/patriot-2tb-p300/p/N82E16820225235']]],
+ ['Well-known','Kingston NV3 2TB',277,'~$277 at Newegg',{'Interface':'PCIe 4.0','Rated read speed':'6,000 MB/s','Speed in my PC':'~3,500 MB/s','Warranty':'See listing'},['Trusted brand'],['Sold by an outside seller on Newegg','About $30 more than the Crucial'],'<b>Maybe.</b>',[['Newegg','https://www.newegg.com/kingston-2tb-snv3s/p/N82E16820242903']]]
+];
+ssd.start=0;
+/* RJ's own words, so Mom and Dad know why (only where he actually said it) */
+const say={car:'If it doesn\'t have CarPlay, I want CarPlay … in the future a dash cam.',cart:'A metal wagon/cart thing with 4 wheels I can put stuff in and drag around.',ups:'I don\'t want one that doesn\'t have a battery, and this isn\'t even necessarily needed.'};
+Object.entries(say).forEach(([id,s])=>{const g=G(id);if(g)g.said=s});
+}
+/* RJ 12-11: printer, car and cart links rechecked (prices from store pages and price trackers, Dec 10–11) */
+{
+const set=(id,name,f)=>{const g=gifts.find(g=>g.id===id),o=g&&g.opts.find(o=>o[1]===name);if(!o)return;
+  if(f.p!=null)o[2]=f.p;if(f.r)o[3]=f.r;if(f.con)o[6]=f.con;if(f.v)o[7]=f.v;if(f.l)o[8]=f.l.concat(o[8].filter(l=>l[0]==='Review'));};
+const BS='https://us.store.bambulab.com/pages/christmas-new-year-sale';
+set('printer','Bambu Lab A1 Combo',{l:[['Bambu sale',BS],['A1 page','https://us.store.bambulab.com/products/a1']]});
+set('printer','Bambu Lab P1S (refurbished)',{r:'$339.99 refurbished',con:['Older model, replaced by the P2S','Micro Center\'s refurb is pickup only, and the nearest store is in Miami'],l:[['Bambu refurb','https://us.store.bambulab.com/collections/refurbished-3d-printers'],['Micro Center (Miami)','https://www.microcenter.com/product/678950/bambu-lab-p1s-3d-printer-(refurbished)']]});
+set('printer','Qidi Q2',{r:'$449 (in stock)'});
+set('printer','Elegoo Centauri Carbon 2 Combo',{p:399,r:'about $399 on Amazon',con:['Rougher software than Bambu','Elegoo\'s own store is sold out; its bundle ships Jan 15'],l:[['Amazon','https://www.amazon.com/ELEGOO-Centauri-Multicolor-High-Temp-256x256x256mm/dp/B0G4TPZPZM']]});
+set('printer','Bambu Lab X2D',{con:['The second nozzle is slower and can\'t print soft rubbery plastic','The 4-spool combo was backordered (ships around Dec 28)'],l:[['X2D page','https://us.store.bambulab.com/products/x2d'],['Bambu sale',BS]]});
+set('printer','Bambu Lab P2S Combo',{l:[['P2S page','https://us.store.bambulab.com/products/p2s'],['Bambu sale',BS],['Refurbished','https://us.store.bambulab.com/products/refurbished-bambu-lab-p2s-3d-printer']]});
+set('printer','Flashforge Creator 5 Pro',{r:'about $649 on Amazon',l:[['Amazon','https://www.amazon.com/dp/B0GST2MH14']]});
+set('printer','Snapmaker U1',{r:'$699 (list $999), ships in 1–2 days',l:[['Snapmaker store','https://us.snapmaker.com/collections/snapmaker-u1/products/snapmaker-u1-3d-printer'],['MatterHackers','https://www.matterhackers.com/store/l/snapmaker-u1-3d-printer/sk/MHY30MK1']]});
+set('printer','Bambu Lab H2D',{p:1449,r:'$1,449 on sale',l:[['H2D page','https://us.store.bambulab.com/collections/h2d'],['Bambu sale',BS]]});
+set('car','Krunia 9.26" CarPlay screen',{l:[['Amazon','https://us.amazon.com/Krunia-Wireless-Portable-Bluetooth-Navigation/dp/B0G6YLQ4FR'],['Walmart','https://www.walmart.com/ip/krunia-9-26-Wireless-Portable-Car-Play-Screen-Apple-CarPlay-Android-Auto-OTA-Updates-Backup-Camera-Mirror-Link-5-0-Bluetooth-Voice-Control-GPS-Naviga/17397508175']]});
+set('car','70mai A810 Lite, front + rear',{r:'$90 on Amazon until Dec 12, then about $150',l:[['Amazon','https://www.amazon.com/dp/B0GTTTW5XH'],['Review','https://notebookcheck.net/70mai-4k-a810-lite-dash-cam-review-compact-well-priced-and-surprisingly-capable.1293964.0.html']]});
+set('cart','Harbor Freight 1000 lb mesh wagon',{p:100,r:'$99.99 (coupons sometimes bring it to $80)',con:['The $80 coupon ended Nov 8; watch for a new one']});
+set('mon','Asus TUF VG27WQ3B',{p:184,r:'$184–244, getting hard to find',con:['Costs more than a flat KTC','Sold out at Walmart and Adorama; grab it if Best Buy has it'],l:[['Best Buy','https://www.bestbuy.com/product/asus-27-tuf-gaming-1440p-curved-hdr-gaming-monitor-vg27wq3b-black/JJGGLQQGP4/sku/12568267'],['Target','https://www.target.com/p/-/A-1009784059'],['Amazon','https://www.amazon.com/Gaming-Monitor-juegos-pulgadas-VG27WQ3B/dp/B0DG1M1JKL']]});
+set('mon','Dell S2722DGM',{r:'Sold out everywhere',v:'<b>No.</b> Sold out; looks discontinued.',l:[['Dell','https://www.dell.com/en-us/shop/dell-27-curved-gaming-monitor-s2722dgm/apd/210-azzp/monitors-monitor-accessories']]});
+set('mon','KTC H27D9',{p:110,r:'$110–129 at Best Buy',l:[['Best Buy','https://www.bestbuy.com/product/ktc-h27d9-27-inch-gaming-monitor-2k-qhd-1440p-ips-100hz-120hz-adaptive-sync-99-srgb-hdr10-low-blue-light-2xhdmi-dp/CZYCLR87Q8/sku/11012290']]});
+set('mic','Hollyland Lark A1 Duo',{p:40,r:'$39.90 at Adorama',l:[['Adorama','https://www.adorama.com/hllarka1duo.html']]});
+set('mic','DJI Mic Mini',{p:45,r:'$45 at DJI (usually $59)',l:[['DJI store','https://www.djiusa.com/products/dji-mic-mini-1-tx-1-rx'],['Best Buy','https://www.bestbuy.com/product/dji-mic-mini-1-tx-1-rx-black/JJ82LXJSSP']]});
+set('mic','Hollyland Lark M2 (USB-C)',{p:76,r:'$76–90',l:[['Walmart','https://www.walmart.com/ip/Hollyland-Lark-M2-Wireless-Lavalier-Microphone-for-iPhone-15-Android-USB-C/14160822833']]});
+set('mic','Hollyland Lark M2 Combo',{p:79,r:'$79.20 at Adorama (was $99)'});
+set('mic','Rode Wireless Micro',{p:90,r:'$90–99',l:[['Musician\'s Friend','https://www.musiciansfriend.com/pro-audio/rode-wireless-micro-usb-c/m17082000000001'],['Sweetwater','https://www.sweetwater.com/store/detail/WIMICROCWht']]});
+set('mic','Rode Wireless ME',{p:106,r:'$105.99 at Adorama'});
+set('mic','Rode Wireless GO Gen 3',{p:184,r:'$184 at Adorama'});
+set('mic','Hollyland Lark Max 2',{p:224,r:'$224 (Ultimate Combo)'});
+set('mic','Rode Wireless PRO',{p:299,r:'$299',l:[['Guitar Center','https://www.guitarcenter.com/RODE/Wireless-PRO-Microphone-System-1500000410760.gc'],['Best Buy','https://www.bestbuy.com/product/rde-wireless-pro-dual-channel-wireless-microphone-system-black/JXR9LSGT9W']]});
+set('ups','CyberPower CP1500PFCLCD (used)',{p:149,r:'about $149+ used now',con:['Used prices went up; watch for big shipping charges','A used battery may need replacing soon (~$96)']});
+set('ups','CyberPower CP1500PFCLCD (new)',{p:240,r:'$239.95 on Amazon',l:[['Amazon','https://www.amazon.com/CyberPower-CP1500PFCLCD-Sinewave-Outlets-Mini-Tower/dp/B00429N19W'],['Micro Center','https://www.microcenter.com/product/353897/cyberpower-systems-pfc-sinewave-series-ups-(cp1500pfclcd)']]});
+set('cart','Gorilla Carts 800 lb steel cart',{p:141,r:'$140.99 at Walmart (red)'});
+}
+/* RJ 12-11: every gift gets its own $0 choices, like the car's "Wait": Skip (not buying it) and Later (wait, but keep it on Dad's later list).
+   Picking either takes it out of the total, so nobody has to do the math. o[10] marks which kind a $0 option is. */
+{
+const tag=(id,tier,kind)=>{const g=gifts.find(g=>g.id===id),o=g&&g.opts.find(o=>o[0]===tier);if(o)o[10]=kind};
+tag('car','Wait','later');tag('ups','Not needed','skip');
+gifts.forEach(g=>{
+  const blank=Object.fromEntries(g.keys.map(k=>[k,'—']));
+  if(!g.opts.some(o=>o[10]==='skip'))g.opts.push(['Skip','Skip: not getting this',0,'$0',blank,['Takes it off the total'],[],'<b>Your call.</b>',[],0,'skip']);
+  if(!g.opts.some(o=>o[10]==='later'))g.opts.push(['Later','Wait for later',0,'$0',blank,['Off the total for now','Still shows on Dad\'s list under "Later"'],[],'<b>Your call.</b>',[],0,'later']);
+});
+}
 /* Small things: an optional tick list. Made 2026-12-10 from research-a/b/c.json (prices copied as found; they change). */
 const small=[
 {"id": "smart-plugs-with-power", "cat": "Desk and PC", "name": "Smart plugs I switch from my phone", "product": "TP-Link Kasa Smart Plug Mini EP25 (4-pack, EP25P4)", "why": "Plug anything in, then turn its power on or off from my phone like a light switch. Uses Wi-Fi, so it works from anywhere in the house. Also shows how much power it uses.", "price": 38, "range": "$30-50", "q": "Kasa EP25P4 smart plug energy monitoring 4 pack"},
@@ -549,6 +614,8 @@ SM.forEach(t=>{if(!SMCATS.includes(t.cat))SMCATS.push(t.cat||'Other')});
 const def=()=>Object.fromEntries(gifts.map(g=>[g.id,g.start??Math.max(0,g.opts.findIndex(o=>o[9]))]));
 let st={pick:def(),cur:'cpu',view:'cards',open:true,small:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.pick){gifts.forEach(g=>{if(Number.isInteger(s.pick[g.id])&&g.opts[s.pick[g.id]])st.pick[g.id]=s.pick[g.id]});if(gifts.some(g=>g.id===s.cur))st.cur=s.cur;if(s.view==='table')st.view='table'}if(s&&Array.isArray(s.small))st.small=s.small.filter(id=>SM.some(t=>t.id===id))}catch(e){}
+/* RJ 12-11: a link can carry the picks (#p=cpu.1-cool.0~smallId,...), so Dad opens exactly what RJ chose */
+try{const m=location.hash.match(/^#p=([^~]*)~?(.*)$/);if(m){decodeURIComponent(m[1]).split('-').forEach(x=>{const[id,i]=x.split('.');const g=gifts.find(g=>g.id===id);if(g&&g.opts[+i])st.pick[id]=+i});st.small=decodeURIComponent(m[2]||'').split(',').filter(id=>SM.some(t=>t.id===id))}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({pick:st.pick,cur:st.cur,view:st.view,small:st.small}))}catch(e){}};
 const smallSum=(list=SM)=>list.reduce((a,t)=>a+(st.small.includes(t.id)?t.price:0),0);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -610,8 +677,8 @@ function syncRows(){
     document.querySelectorAll(`[data-row="${g.id}"]`).forEach(r=>{const b=r.firstElementChild,a=r.lastElementChild;
       r.classList.toggle('on',here);b.classList.toggle('skip',!o[2]);
       if(r.closest('#inv')){if(dir==='b'){b.setAttribute('aria-expanded',here);b.removeAttribute('aria-current')}else{b.setAttribute('aria-current',here);b.removeAttribute('aria-expanded')}}
-      r.querySelector('.sp').textContent=o[2]?o[1]:(g.start!=null?o[1]:'Skipping');
-      r.querySelector('.sv').textContent=o[2]?money(o[2]):'—';
+      r.querySelector('.sp').textContent=o[1];
+      r.querySelector('.sv').textContent=o[2]?money(o[2]):o[10]==='later'?'Later':o[10]==='skip'?'Skip':'—';
       if(o[8][0]){a.href=o[8][0][1];a.textContent=o[8][0][0]+' ↗';a.setAttribute('aria-label',`${o[8][0][0]}: ${o[1]} (opens in a new tab)`);a.hidden=false}else{a.hidden=true;a.removeAttribute('href')}
     });
     document.querySelectorAll(`#bar [data-g="${g.id}"],#keys [data-g="${g.id}"]`).forEach(e=>e.classList.toggle('cur',g.id===st.cur));
@@ -626,7 +693,8 @@ function totals(){
   const n=$('totn');cancelAnimationFrame(raf);
   if(shown===null||calm.matches||shown===T){n.textContent=money(T);shown=T}
   else{const from=shown,t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/280),e=1-Math.pow(1-k,3);shown=Math.round(from+(T-from)*e);n.textContent=money(shown);if(k<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
-  const left='Wish list: pick any';
+  const nl=gifts.filter(g=>chosen(g)[10]==='later').length,ns=gifts.filter(g=>chosen(g)[10]==='skip').length;
+  const left=[nl&&`${nl} for later`,ns&&`${ns} skipped`].filter(Boolean).join(' · ')||'Wish list: pick any';
   document.querySelectorAll('[data-t="left"]').forEach(e=>e.textContent=left);
   document.querySelectorAll('[data-t="tot"]').forEach(e=>e.textContent=money(T));
   document.querySelectorAll('[data-t="box"]').forEach(e=>e.classList.toggle('over',over));
@@ -644,6 +712,9 @@ function totals(){
 
 /* ---- pane: rebuilt only when the gift or the view changes ---- */
 const delta=(g,i)=>{const d=g.opts[i][2]-chosen(g)[2];return d===0?'same price':(d>0?'+':'−')+money(Math.abs(d))};
+/* quick bar: jump to the starred pick, Skip or Later without scrolling to the end (RJ 12-11) */
+function quick(g){const k=st.pick[g.id],b=(i,t)=>i<0?'':`<button type="button" data-quick="${i}" aria-pressed="${i===k}">${t}</button>`;
+  return `<div class="seg" role="group" aria-label="Quick choice">${b(g.opts.findIndex(o=>o[9]),'★ My pick')}${b(g.opts.findIndex(o=>o[10]==='skip'),'Skip')}${b(g.opts.findIndex(o=>o[10]==='later'),'Later')}</div>`}
 const plabel=(g,i,short)=>i===st.pick[g.id]?(short?'✓ Chosen':'✓ On my list'):`Choose <span class="dl">${delta(g,i)}</span>`;
 function cards(g){
   return `<div class="opts">${g.opts.map((o,i)=>{const on=i===st.pick[g.id];return `<article class="oc${on?' on':''}" data-pick="${i}">
@@ -670,10 +741,10 @@ function table(g){
 function pane(anim){
   const g=gift(st.cur),p=$('pane');
   p.innerHTML=`<div class="fade"><div class="ptop"><div class="plinth" data-art="${g.id}" aria-hidden="true">${art[g.id]}</div><div>
-  <h2>${g.name}</h2><p class="pwhy">${g.why}</p>
+  <h2>${g.name}</h2><p class="pwhy">${g.why}</p>${g.said?`<p class="said">In RJ's words: “${g.said}”</p>`:''}
   ${g.facts.length?`<div class="facts">${g.facts.map(f=>`<span class="fact"><b>${f[0]}</b>${f[1]}</span>`).join('')}</div>`:''}
   ${g.check?`<div class="warn">${g.check}</div>`:''}</div></div>
-  <div class="pbar"><h3>${g.opts.length} option${g.opts.length>1?'s':''} · ${TAP} one to choose it</h3><div class="seg" role="group" aria-label="View"><button type="button" data-view="cards" aria-pressed="${st.view==='cards'}">Cards</button><button type="button" data-view="table" aria-pressed="${st.view==='table'}">Compare</button></div></div>
+  <div class="pbar"><h3>${g.opts.length} option${g.opts.length>1?'s':''} · ${TAP} one to choose it</h3>${quick(g)}<div class="seg" role="group" aria-label="View"><button type="button" data-view="cards" aria-pressed="${st.view==='cards'}">Cards</button><button type="button" data-view="table" aria-pressed="${st.view==='table'}">Compare</button></div></div>
   <div id="body">${st.view==='table'?table(g):cards(g)}</div></div>`;
   p.classList.remove('swap');if(anim&&!calm.matches){void p.offsetWidth;p.classList.add('swap')}
 }
@@ -681,6 +752,7 @@ function syncPick(){
   const g=gift(st.cur),k=st.pick[g.id];
   $('pane').querySelectorAll('[data-pick],[data-col]').forEach(e=>e.classList.toggle('on',+(e.dataset.pick??e.dataset.col)===k));
   $('pane').querySelectorAll('[data-btn]').forEach(b=>{const i=+b.dataset.btn;b.setAttribute('aria-pressed',i===k);b.innerHTML=plabel(g,i,b.dataset.short)});
+  $('pane').querySelectorAll('[data-quick]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.quick===k));
 }
 /* where the pane lives: inside the list (b, under its row) or beside it (a, c) */
 function place(){
@@ -722,6 +794,7 @@ document.addEventListener('click',e=>{
   const d=e.target.closest('[data-dir-go]');if(d){setDir(d.dataset.dirGo);return}
   if(e.target.closest('a'))return;
   if(e.target.closest('[data-smgo]')){$('smalls').scrollIntoView({behavior:calm.matches?'auto':'smooth',block:'start'});return}
+  const q=e.target.closest('[data-quick]');if(q){choose(+q.dataset.quick);return}
   const v=e.target.closest('[data-view]');if(v){setView(v.dataset.view);return}
   const b=e.target.closest('[data-btn]');if(b){choose(+b.dataset.btn);return}
   const p=e.target.closest('.oc[data-pick]');if(p){if(!String(getSelection()))choose(+p.dataset.pick);return}
@@ -761,12 +834,19 @@ $('copy').addEventListener('click',async()=>{
   const line=g=>{const o=chosen(g);return o[2]?`- ${g.name}: ${o[1]}, about ${money(o[2])}${o[8][0]?`\n  ${o[8][0][1]}`:''}`:null};
   const T=total();
   const smt=SM.filter(t=>st.small.includes(t.id)).map(t=>`- ${t.name}: ${t.product}, about ${money(t.price)}\n  ${az(t.q||t.product||t.name)}`).join('\n');
-  const txt=[`RJ's gift list (about ${money(T)} total)`,gifts.map(line).filter(Boolean).join('\n'),smt&&`SMALL THINGS\n${smt}`].filter(Boolean).join('\n\n');
+  const later=gifts.filter(g=>chosen(g)[10]==='later').map(g=>`- ${g.name}`).join('\n');
+  const txt=[`RJ's gift list (about ${money(T)} total)`,gifts.map(line).filter(Boolean).join('\n'),smt&&`SMALL THINGS\n${smt}`,later&&`LATER (not now)\n${later}`].filter(Boolean).join('\n\n');
   const b=$('copy');b.style.minWidth=b.offsetWidth+'px';      // the button keeps its size while the words change
   try{await navigator.clipboard.writeText(txt);b.textContent='Copied ✓'}catch(err){b.textContent='Copy blocked here'}
   clearTimeout(ct);ct=setTimeout(()=>b.textContent='Copy list for Dad',1800);
 });
 
+$('share').addEventListener('click',async()=>{
+  const h='#p='+encodeURIComponent(gifts.map(g=>g.id+'.'+st.pick[g.id]).join('-'))+'~'+encodeURIComponent(st.small.join(','));
+  const url=location.href.split('#')[0]+h,b=$('share');b.style.minWidth=b.offsetWidth+'px';
+  try{await navigator.clipboard.writeText(url);b.textContent='Link copied ✓'}catch(err){b.textContent='Copy blocked here'}
+  clearTimeout(b._t);b._t=setTimeout(()=>b.textContent='Copy link with my picks',1800);
+});
 syncRows();pane(false);place();syncSmall();totals();centre(true);
 reserve();addEventListener('resize',reserve);
 document.fonts&&document.fonts.ready.then(()=>{reserve();centre(true)});
